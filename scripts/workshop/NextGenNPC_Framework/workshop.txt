@@ -1,4 +1,5 @@
 version=1
+id=3863417760
 title=NextGen NPC Framework
 description=The body and brain behind NextGen NPC companions. A language model decides what a companion says and does, and this framework turns that into real actions in the game.
 description=
