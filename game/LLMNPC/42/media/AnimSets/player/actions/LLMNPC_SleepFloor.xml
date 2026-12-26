@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NextGen NPC - Amy: asleep on the floor (2026-12-16: she slept sitting up), the bed-sleep clip, vanilla animations played as a whole-body action. -->
+<animNode>
+	<m_Name>LLMNPC_SleepFloor</m_Name>
+	<m_AnimName>Bob_Asleep</m_AnimName>
+	<m_Looped>true</m_Looped>
+	<m_BlendTime>0.30</m_BlendTime>
+	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_Conditions x_name="7b1e52c4-3d0a-5e9f-8a61-2f4c9d7e1a35">
+		<m_Name>PerformingAction</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_Value>LLMNPC_SleepFloor</m_Value>
+	</m_Conditions>
+	<m_SubStateBoneWeights>
+		<boneName>Dummy01</boneName>
+	</m_SubStateBoneWeights>
+	<m_SubStateBoneWeights>
+		<boneName>Translation_Data</boneName>
+	</m_SubStateBoneWeights>
+</animNode>

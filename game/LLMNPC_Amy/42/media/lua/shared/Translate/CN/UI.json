@@ -1,0 +1,22 @@
+{
+    "UI_LLMNPC_Hey, you fought bravely. Appreciate it. I'm Amy. What's your name?": "嘿，你打得很勇敢，谢了。我叫 Amy。你叫什么名字？",
+    "UI_LLMNPC_Hey... you're alive? You went down out there, I thought that was it. ...Thanks for coming back for me. I'm Amy. What's your name?": "嘿……你还活着？你在外面倒下了，我以为就这么完了。……谢谢你回来找我。我叫 Amy。你叫什么名字？",
+    "UI_LLMNPC_Hey. You're the first living person I've seen in a while. The dead finally cleared off and I got myself out. I'm Amy. What's your name?": "嘿。你是我这阵子见到的第一个活人。那些死人总算散了，我自己跑了出来。我叫 Amy。你叫什么名字？",
+    "UI_LLMNPC_Come with you? After that? ...Fine. Bring me a pair of earrings. I lost one of mine climbing out a window and I hate how lopsided it looks. Any pair. Then we'll talk.": "跟你走？在那之后？……行吧。给我带一对耳环。我爬窗户出来的时候丢了一只，剩一只看着别扭死了。什么样的都行。然后再说。",
+    "UI_LLMNPC_Earrings. Any pair. You remember, right?": "耳环，什么样的都行。你还记得吧？",
+    "UI_LLMNPC_...Huh. You actually found some. Hold on. ...There. Okay. Okay, fine, I'm coming. Don't make it weird.": "……嗯，你还真找到了。等一下。……好了。行吧，行吧，我跟你走。别搞得怪怪的。",
+    "UI_LLMNPC_Hm-hm-hmm...": "哼～哼哼……",
+    "UI_LLMNPC_Da-da-dum, da-dum...": "哒哒咚，哒咚……",
+    "UI_LLMNPC_La-la... la-dee-da...": "啦啦……啦啦啦……",
+    "UI_LLMNPC_Hmm-hmm, hm-hmm-hmm...": "哼哼，哼～哼哼……",
+    "UI_LLMNPC_Mm-hm-hmm, mm-hmm...": "嗯～哼哼，嗯哼……",
+    "UI_LLMNPC_Okay.": "好。",
+    "UI_LLMNPC_No.": "不行。",
+    "UI_LLMNPC_Yes.": "好。",
+    "UI_LLMNPC_Not yet.": "现在还不行。",
+    "UI_LLMNPC_...Can I sleep in here tonight? On the floor.": "……我今晚能睡这儿吗？睡地板就行。",
+    "UI_LLMNPC_...Can I sleep in here tonight?": "……我今晚能睡这儿吗？",
+    "UI_LLMNPC_...Can I kiss you?": "……我可以吻你吗？",
+    "UI_LLMNPC_Hug %1": "拥抱 {1}",
+    "UI_LLMNPC_Kiss %1": "亲吻 {1}"
+}

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NextGen NPC - Amy: writing in her journal (2026-11-25). The game ships this clip and no action of its own plays it. -->
+<animNode>
+	<m_Name>LLMNPCWriteJournal</m_Name>
+	<m_AnimName>Bob_IdleWriteJournal</m_AnimName>
+	<m_Looped>true</m_Looped>
+	<m_BlendTime>0.30</m_BlendTime>
+	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_Conditions x_name="3f6c2a1e-9b7d-5e40-8c21-7a4d0e5b9f13">
+		<m_Name>PerformingAction</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_Value>LLMNPCWriteJournal</m_Value>
+	</m_Conditions>
+</animNode>

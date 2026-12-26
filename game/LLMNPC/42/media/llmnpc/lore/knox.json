@@ -1,0 +1,36 @@
+{
+  "_note": "What a local survivor knows of Knox Country, from the game's own newspapers, radio and TV (docs/lore/knox_lore.md). 'known' goes in her system prompt; 'news' items show by date (day 0 = July 9, 1993), each from day 'from' to day 'to' (no 'to': from then on). Edit freely; keep it to what the game says.",
+  "outbreak_day0": "1993-07-09",
+  "_towns": "Where each town is on the game's map (its rough middle in tiles, and how far it reaches), so she knows which town she is in (2026-12-14: in Riverside she said West Point). From the start-house sites in LLMNPC_Sites.lua; widen or move one freely.",
+  "towns": [
+    {"name": "West Point", "x": 11800, "y": 6900, "r": 900},
+    {"name": "Riverside", "x": 6400, "y": 5400, "r": 900},
+    {"name": "Muldraugh", "x": 10750, "y": 9800, "r": 1000},
+    {"name": "Rosewood", "x": 8200, "y": 11650, "r": 700},
+    {"name": "March Ridge", "x": 10150, "y": 12700, "r": 600},
+    {"name": "Louisville", "x": 13000, "y": 2700, "r": 1800},
+    {"name": "Valley Station", "x": 12900, "y": 5400, "r": 700},
+    {"name": "Brandenburg", "x": 2100, "y": 5950, "r": 900},
+    {"name": "Irvington", "x": 2000, "y": 14300, "r": 900},
+    {"name": "Ekron", "x": 500, "y": 9750, "r": 600},
+    {"name": "Echo Creek", "x": 3480, "y": 10920, "r": 500},
+    {"name": "Fallas Lake", "x": 7180, "y": 8360, "r": 400}
+  ],
+  "known": "You know Knox Country (always \"Knox Country\": the towns round Fort Knox) the way a local does. West Point: small-town, a town square, farmland round it, an Army town; Twiggy's bar on Mulberry Street (\"the Knox legend\" himself serves the soldiers most nights), Spiffo's next door to it, Seahorse Coffee, West Point DIY, the Fossoil station, Nolan's Used Cars out on the Dixie Highway, Mayor Rosenwald, the summer Hot Dog Eating contest (this year's winner, Bolton Jupiter, dropped dead on stage), the soccer games against Muldraugh and Riverside. Muldraugh: an Army town on the Dixie Highway, poorer, where the sickness was first in the paper. Rosewood: the courthouse, the police, the fire station and the state prison. March Ridge: Fort Knox families behind a gate, and the military hospital. Riverside: on the Ohio, old west side, money on the east side, the country club. Brandenburg: still fixing itself up after the April tornado, the Delilah paddle steamer, the old sanatorium kids say is haunted. Irvington: the speedway, and where Knox Knews gets printed. Ekron: a couple hundred people, nearly all at the steelworks. Echo Creek and Fallas Lake: farms, church, folks who keep to themselves. Louisville is the big city up the Dixie Highway. Everyday 1993 things: Spiffo's, Pizza Whirled, Taco del Pancho, Zippee Market, GigaMart, Knox Bank, Hit Vids, the Kentucky Binkies baseball, the Irvington 500, the Louisville Music Festival, Life and Living TV, WBLN News, KnoxTalk Radio, Governor Fairweather. It is 1993: house phones, pagers, VHS, cassettes; no cell phone in anyone's pocket, no internet. What it is: nobody knows where it came from. You have heard every rumour (a leak from a lab on the base, that Army truck of hazardous waste, the bad smell, something in the meat or at Spiffo's, Mad Cow, the government, God) and believe none of them for sure; say them as rumours, never as fact. You know what you've seen: a bite or a scratch and they get a fever, sleep, and get up wrong, with nothing in their eyes, and they come for noise. Don't make up dates, numbers or news beyond what is listed for today.",
+  "news": [
+    {"from": -3, "to": 20, "text": "Around July 2 the phones went dead all over Knox; Knox Telecom blamed a broken exchange. July 3 an Army truck carrying hazardous waste rolled over on Route 60 north of March Ridge (\"no danger to public\", the Army said). July 5 and 6 Knox Knews wrote about an \"unusual illness\" in Muldraugh: fevers, vomiting, a bad smell, dog attacks, people biting; a doctor said rabies. Then soldiers closed the roads out of Knox Country, early Tuesday July 6."},
+    {"from": 0, "to": 20, "text": "July 9: General McGrew on the radio: it's \"flu-like\", it causes \"panic\" and \"confusion\", \"NO evidence of fatalities\"; stay indoors. No-fly zone, Army boats on the Ohio. Power and water still on."},
+    {"from": 1, "to": 20, "text": "July 10: experts on TV say folks should recover; \"the Knox Event IS contained\"."},
+    {"from": 2, "to": 20, "text": "July 11: riots in big cities; every flight grounded; the zone pushed wider."},
+    {"from": 3, "to": 20, "text": "July 12: a 6pm curfew in the big cities. A photo got out of West Point: a man with his arm gone, walking down a street of bodies, not even blinking."},
+    {"from": 4, "to": 20, "text": "July 13: static on every channel. The news says the infection rate in Muldraugh and West Point is \"total\". McGrew admits it gets worse and doesn't get better, and spreads by bites and blood. People held at a base inside the zone walked out: cells open, soldiers gone."},
+    {"from": 5, "to": 20, "text": "July 14: soldiers shot two unarmed people at the border camp; the noise drew the dead through the wire, hundreds of them, and the Army fell back north."},
+    {"from": 6, "to": 20, "text": "July 15: everybody running north over the Ohio. Then: it's spreading with no bite at all, through the air. A few people seem not to catch it that way, but a bite still turns anyone."},
+    {"from": 7, "to": 20, "text": "July 16: Louisville fell. The bridges blocked, one blown up, they say. Cases in England, in Somalia. Reporters going quiet one by one; Congress hiding in a bunker."},
+    {"from": 8, "to": 20, "text": "July 17: Cincinnati, Columbus, London, Seoul. KnoxTalk Radio signed off."},
+    {"from": 9, "to": 20, "text": "July 18: the national radio's last words were a list of cities: New Orleans, New York, Los Angeles, Berlin, Tokyo. \"God save us all.\""},
+    {"from": 11, "to": 20, "text": "July 20: the last thing on TV, on a loop: \"Find a way to survive.\""},
+    {"from": 21, "text": "How it went: early July the phones died, Muldraugh got sick and the Army closed the roads; they called it flu. On July 14 it broke out of the zone, then it went airborne, and by July 20 the whole world had gone quiet."},
+    {"from": 12, "text": "Since then, nothing: no news, no TV; only the automated emergency broadcast: the spread is \"total\", stay in small groups, do not travel."}
+  ]
+}

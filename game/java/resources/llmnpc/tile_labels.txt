@@ -1,0 +1,29 @@
+# Tiles the game gives no name, labelled by eye from their images (scripts/tiles/TileColours.java -sheet).
+# tile=label; an empty label means "part of the building, not a thing" and is left out.
+# Add the tiles the mod logs as "[LLMNPC] unnamed tile ..." after each test.
+
+# 2026-11-06, around the Pizza Whirled and the Sunstar Motel
+street_decoration_01_13=drain grate
+street_decoration_01_15=manhole cover
+street_decoration_01_35=parking stop
+street_decoration_01_36=parking stop
+street_decoration_01_37=parking stop
+street_decoration_01_43=parking stop
+street_decoration_01_44=parking stop
+street_decoration_01_45=parking stop
+construction_01_46=metal railing
+construction_01_47=metal railing
+location_restaurant_pizzawhirled_01_72=sign pole
+location_restaurant_pizzawhirled_01_0=
+location_restaurant_pizzawhirled_01_1=
+location_restaurant_pizzawhirled_01_2=
+location_restaurant_pizzawhirled_01_3=
+location_restaurant_pizzawhirled_01_10=
+location_restaurant_pizzawhirled_01_11=
+location_restaurant_pizzawhirled_01_12=
+location_restaurant_pizzawhirled_01_13=
+location_restaurant_pizzawhirled_01_14=
+location_hospitality_sunstarmotel_01_16=
+location_hospitality_sunstarmotel_01_17=
+location_hospitality_sunstarmotel_01_24=
+location_hospitality_sunstarmotel_01_34=

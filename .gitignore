@@ -1,0 +1,14 @@
+# This computer's own paths
+scripts/local.ps1
+# Built by scripts/build_mod.ps1
+game/LLMNPC/42/media/java/*.jar
+# Meaning model weights (90 MB), made by scripts/export_minilm.py
+game/LLMNPC/42/media/llmnpc/minilm/weights.bin
+__pycache__/
+.venv/
+.idea/
+# Private notes, recordings and test tools never belong here
+private/
+logs/
+traces/
+*.local.*

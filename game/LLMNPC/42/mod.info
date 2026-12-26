@@ -1,0 +1,7 @@
+id=LLMNPC
+name=NextGen NPC Framework
+description=NextGen NPC Framework: companions with a language-model brain. Needs a character mod, such as NextGen NPC - Amy.
+versionMin=42.0
+require=\ZombieBuddy
+javaJarFile=media/java/llmnpc.jar
+javaPkgName=llmnpc

@@ -1,0 +1,5 @@
+id=LLMNPC_Amy
+name=NextGen NPC - Amy
+description=Amy Lockhart: a companion character for the NextGen NPC Framework.
+versionMin=42.0
+require=\LLMNPC

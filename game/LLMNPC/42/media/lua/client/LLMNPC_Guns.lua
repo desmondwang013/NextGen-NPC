@@ -1,0 +1,99 @@
+-- Which rounds fit a gun, for her reload (NpcAmmo.java asks here).
+--
+-- The game gives a gun one kind of round, and that kind is always counted. A gun mod may let a gun take more kinds, or
+-- replace the game's rounds with its own while a gun made before the mod keeps its old kind: then she carried rounds a
+-- player could load and called the gun empty (2026-12-17).
+--
+-- A gun mod is plugged in as a source, from this file or from a mod of its own:
+--   LLMNPC_Guns.add({
+--       name = "my gun mod",
+--       rounds = function(gun) return { "Mod.RoundA", "Mod.RoundB" } end,   -- item types that fit; nil for a gun it does not know
+--       loaded = function(gun, kind, count, before) end,   -- optional: she loaded count of this kind into a gun
+--                                                          -- that held before (a mod that keeps what a gun holds)
+--   })
+
+LLMNPC_Guns = LLMNPC_Guns or {}
+LLMNPC_Guns.sources = LLMNPC_Guns.sources or {}
+local L = LLMNPC_Link
+
+function LLMNPC_Guns.add(source)
+    table.insert(LLMNPC_Guns.sources, source)
+end
+
+-- The kinds every source names for this gun, as "A;B;C" ("" when none has an answer).
+function LLMNPC_RoundsFor(gun)
+    local out, seen = {}, {}
+    for _, source in ipairs(LLMNPC_Guns.sources) do
+        local ok, kinds = pcall(source.rounds, gun)
+        if ok and type(kinds) == "table" then
+            for _, kind in ipairs(kinds) do
+                if type(kind) == "string" and not seen[kind] then
+                    seen[kind] = true
+                    out[#out + 1] = kind
+                end
+            end
+        elseif not ok and not source.failed then
+            source.failed = true
+            L.log("rounds: " .. tostring(source.name) .. " failed: " .. tostring(kinds))
+        end
+    end
+    return table.concat(out, ";")
+end
+
+function LLMNPC_RoundLoaded(gun, kind, count, before)
+    for _, source in ipairs(LLMNPC_Guns.sources) do
+        if source.loaded then
+            local ok, err = pcall(source.loaded, gun, kind, count or 0, before or 0)
+            if not ok and not source.failedLoaded then
+                source.failedLoaded = true
+                L.log("rounds: " .. tostring(source.name) .. " failed on a loaded round: " .. tostring(err))
+            end
+        end
+    end
+end
+
+local function modOn(id)
+    local mods = getActivatedMods()
+    for i = 0, mods:size() - 1 do
+        local name = tostring(mods:get(i))
+        if name == id or string.sub(name, -(#id + 1)) == "\\" .. id then return true end
+    end
+    return false
+end
+
+-- Gunworks (workshop 3722064198, the framework under Guns of Marz and other gun packs): a gun belongs to a family of
+-- rounds, any of which it takes, and the gun's own kind follows what was loaded last.
+local function hookGunworks()
+    if not modOn("SWMG") then return end
+    local ok, Ammo = pcall(require, "WeaponSystems/Utils/Ammo")
+    if not ok or type(Ammo) ~= "table" or type(Ammo.GetFamilyForItem) ~= "function"
+        or type(Ammo.GetBulletTypesForFamily) ~= "function" then
+        L.log("rounds: Gunworks is on, but its round families were not found: she loads only a gun's own kind")
+        return
+    end
+    LLMNPC_Guns.add({
+        name = "Gunworks",
+        rounds = function(gun)
+            -- a gun fed from a magazine has its family through the magazine it takes
+            local family = Ammo.GetFamilyForItem(gun)
+            if not family and gun.getMagazineType and gun:getMagazineType() and Ammo.ItemAmmoFamily then
+                family = Ammo.ItemAmmoFamily[gun:getMagazineType()]
+            end
+            return family and Ammo.GetBulletTypesForFamily(family) or nil
+        end,
+        -- A gun the framework has loaded carries the list of what is in it (the last is fired next, and each shot
+        -- takes its damage from it); hers are added to it, and anything the list has beyond what the gun held is
+        -- dropped. The gun's own kind then follows what she loaded, as it does for a player.
+        loaded = function(gun, kind, count, before)
+            local list = gun:getModData().AmmoList
+            if type(list) == "table" then
+                for i = #list, before + 1, -1 do list[i] = nil end
+                for _ = 1, count do list[#list + 1] = kind end
+            end
+            if type(Ammo.AmmoProfileSetter) == "function" then Ammo.AmmoProfileSetter(gun, kind) end
+        end,
+    })
+    L.log("rounds: Gunworks round families in use")
+end
+
+Events.OnGameStart.Add(hookGunworks)

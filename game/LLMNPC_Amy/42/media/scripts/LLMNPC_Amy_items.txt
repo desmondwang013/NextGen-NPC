@@ -1,0 +1,22 @@
+module LLMNPC
+{
+    imports
+    {
+        Base
+    }
+
+    /* Amy's pack (2026-12-09): her father's locket (the game's Locket), on his body once he is put down. He gives it to her. */
+    item JonathanPendant
+    {
+        DisplayCategory = Memento,
+        ItemType = base:clothing,
+        Weight = 0.1,
+        Icon = Locket,
+        BodyLocation = base:necklace,
+        ClothingItem = Necklace_Locket,
+        Cosmetic = true,
+        WorldStaticModel = Locket,
+        Tags = base:ismemento,
+        Tooltip = Tooltip_LLMNPC_JonathanPendant,
+    }
+}
