@@ -118,11 +118,15 @@ public final class Handles implements Contract.Handles {
         byKey.put(key, item.handle);
     }
 
+    /** What a dropped handle stood for: a plan made before may still name it (Interpreter.resolveTo). */
+    public final Map<String, Known> lost = new java.util.HashMap<>();
+
     public void forget(String handle) {
         Known item = known.remove(handle);
         if (item != null) {
             byKey.remove(item.key);
             gone.add(handle);
+            lost.put(handle, item);
         }
     }
 

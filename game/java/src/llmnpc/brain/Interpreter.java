@@ -869,6 +869,9 @@ public final class Interpreter {
         double[] at = null;
         Anchor a = anchors.get(to);
         Known item = registry.known.get(to);
+        // Walking there, the cupboard was dropped from her list and listed again under a new name, and the haul had
+        // nowhere to go (2026-12-26). The place is still the same; the job itself looks whether it is there.
+        if (item == null) item = registry.lost.get(to);
         if (to.equals(Handles.PLAYER) && s != null) {
             key = "player";
             at = new double[]{s.playerX, s.playerY, s.playerZ};

@@ -329,7 +329,14 @@ public final class Contract {
         Map<String, Object> params = (Map<String, Object>) rawParams;
 
         String target = null;
-        if (!spec.targets.isEmpty()) {
+        // Hauling out of her own things ("put the food you've gathered in the fridge", 2026-12-26: she had no way to
+        // say it, named the player instead, and was refused every time).
+        boolean fromHerself = name.equals("haul") && step.get("target") instanceof String own
+            && Set.of("ME", "MYSELF", "SELF", "BAG", "MY BAG").contains(Py.strip(own).toUpperCase());
+        if (name.equals("haul") && "P1".equals(step.get("target"))) {
+            return new Object[]{null, "haul: P1 is the player, not a place to take things from; for what you carry yourself the target is ME"};
+        }
+        if (!spec.targets.isEmpty() && !fromHerself) {
             Object t = step.get("target");
             Object chosen = Py.truthy(t) ? t : spec.defaultTarget;
             if (chosen instanceof String s && !spec.targetRequired) chosen = handles.substitute(s, spec);
@@ -427,6 +434,7 @@ public final class Contract {
             params = new LinkedHashMap<>();
             if (!w.isEmpty() && !w.startsWith("<")) params.put("what", w);
             params.put("to", Py.strip(toS));
+            if (fromHerself) params.put("mine", true);
             params.put("count", clampInt(step.get("params") instanceof Map<?, ?> m ? m.get("count") : null, 50, 1, 50));
         } else if (name.equals("unbarricade")) {
             // Taking boards down (job list, 2026-11-26): the one named, or all on her floor; count only when said.

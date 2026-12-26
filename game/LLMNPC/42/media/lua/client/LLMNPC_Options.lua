@@ -19,7 +19,8 @@ options:addDescription(LLMNPC_T("Your companion is run by a language model. Past
 options:addTextEntry("apiKey", LLMNPC_T("API key"), "",
     LLMNPC_T("Your key for the endpoint. It stays in your own settings file (Zomboid/Lua/ModOptions.ini). Not needed for a local server."))
 -- A new id: the old one defaulted to K, which the game uses for its FPS display (2026-11-09).
-options:addKeyBind("barKey", LLMNPC_T("Her chat bar"), Keyboard.KEY_COMMA,
+-- And another (2026-12-26): G instead of the comma. In single-player the game itself has no use for G.
+options:addKeyBind("openKey", LLMNPC_T("Her chat bar"), Keyboard.KEY_G,
     LLMNPC_T("Opens and shuts her chat bar. The game's own chat (T) stays the players' chat."))
 options:addTickBox("barMouse", LLMNPC_T("Mouse 5 opens it too"), true,
     LLMNPC_T("Side mouse button 5 opens and shuts her chat bar as well (not when Mouse 5 is the talk button)."))
@@ -33,14 +34,15 @@ options:addTickBox("ownArea", LLMNPC_T("She keeps living when you are far away (
     LLMNPC_T("The ground around her stays loaded when you leave, so she goes on with her day and her work. Off: she waits, frozen, until you are back."))
 options:addTickBox("notify", LLMNPC_T("New-line notice while shut"), false,
     LLMNPC_T("A small notice counting her new lines while her chat bar is shut. Her lines show over her head either way."))
-local talkButton = options:addComboBox("talkButton", LLMNPC_T("Talk instead of typing"),
+-- The key and the mouse button both work (2026-12-26); before, it was one or the other.
+options:addKeyBind("voiceKey", LLMNPC_T("Talk instead of typing"), Keyboard.KEY_CAPITAL,
     LLMNPC_T("Hold it, speak, let go: what you said is written down and sent to her. The mic button in her bar does the same."))
+local talkButton = options:addComboBox("talkButton", LLMNPC_T("Mouse button that talks too"),
+    LLMNPC_T("Held down, it does the same as the key above."))
 talkButton:addItem(LLMNPC_T("Hold Mouse 4"), true)
 talkButton:addItem(LLMNPC_T("Hold Mouse 5"), false)
-talkButton:addItem(LLMNPC_T("Hold the key below"), false)
+talkButton:addItem(LLMNPC_T("None, only the key"), false)
 talkButton:addItem(LLMNPC_T("Off (mic button only)"), false)
-options:addKeyBind("talkKey", LLMNPC_T("Talk key"), Keyboard.KEY_NONE or 0,
-    LLMNPC_T("Used when \"Talk instead of typing\" is set to the key below."))
 local talk = options:addComboBox("talk", LLMNPC_T("How much she talks"),
     LLMNPC_T("How often she speaks up on her own. Answers and warnings always come."))
 talk:addItem(LLMNPC_T("Quiet"), false)
@@ -232,7 +234,7 @@ end
 
 -- The key for her chat window.
 function LLMNPC_Options.chatKey()
-    return value("barKey", Keyboard.KEY_COMMA)
+    return value("openKey", Keyboard.KEY_G)
 end
 
 -- The key that marks what the mouse is on for his next line (2026-12-17; before, the resting mouse went
@@ -254,13 +256,12 @@ function LLMNPC_Options.chatMouse()
     return value("barMouse", true) == true
 end
 
--- How the player talks instead of typing: "mouse", button number (3 is Mouse 4), or "key", key, or "off".
-function LLMNPC_Options.talkButton()
+-- How the player talks instead of typing: the key and the mouse button (3 is Mouse 4), nil for one that is not set.
+function LLMNPC_Options.talkWith()
     local choice = value("talkButton", 1)
-    if choice == 1 then return "mouse", 3 end
-    if choice == 2 then return "mouse", 4 end
-    if choice == 3 then return "key", value("talkKey", 0) end
-    return "off", nil
+    if choice == 4 then return nil, nil end
+    local key = value("voiceKey", Keyboard.KEY_CAPITAL)
+    return key and key > 0 and key or nil, choice == 1 and 3 or choice == 2 and 4 or nil
 end
 
 -- The settings as the options hold them now, without reading the file again.

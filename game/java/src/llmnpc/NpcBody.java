@@ -111,6 +111,7 @@ public class NpcBody extends IsoPlayer {
     private static final float GUN_HOLD_TILES = 16.0f;       // with a gun, a standing one this close keeps the fight going; she holds for it
     private static final float STALL_MOVE_TILES = 0.3f;
     private static final float STALL_SECONDS = 3.0f;
+    private static final float STALL_WATCH_SECONDS = 4.0f;  // defending, she watches a group that has stopped this long
     // Patience (2026-11-13): backing off from a bunch for this long, she goes once at the
     // nearest and fights it (until it is down, two swings, or CHARGE_MOST_SECONDS), then her usual
     // fighting goes on. More of them closing in meanwhile ends the charge at once.
@@ -127,6 +128,7 @@ public class NpcBody extends IsoPlayer {
     private static final float FOCUS_SLACK_TILES = 1.0f;     // a chosen target is kept until things change this much
     private static final float APPROACH_RAISE_EXTRA_TILES = 0.5f;  // walking up, the bat goes up this far before swing range
     private static final float WHIFF_STILL_TILES = 0.3f;     // a zombie that moved less than this did not dodge
+    private static final float STEP_IN_TILES = 0.1f;         // a still one is hit from this far inside her reach
     private static final int WHIFFS_TO_MOVE = 2;             // misses on a still zombie before she tries elsewhere
     private static final float IGNORE_RELEASE_TILES = 1.0f;  // a left zombie that moves this far is taken on again
     private static final float GUN_SHOVE_REACH_TILES = 1.0f; // with a gun, the melee rules use shove reach
@@ -6144,6 +6146,18 @@ public class NpcBody extends IsoPlayer {
         if (steerCharge(standing)) {
             return;
         }
+        if (mustStepIn(standing) && (loneTarget || standing.getTarget() == null && (next == null || next.getTarget() == null))) {
+            stallSeconds = 0;
+            if (gap > reach() - STEP_IN_TILES) {
+                approach(standing);
+            } else {
+                if (walking) {
+                    stopPath(fightResult());
+                }
+                swingAt(standing);
+            }
+            return;
+        }
         if (loneTarget) {
             stallSeconds = 0;
             // The player's rhythm: swing as it walks in, step back, swing again. Swinging
@@ -6190,7 +6204,9 @@ public class NpcBody extends IsoPlayer {
         } else {
             stallSeconds += frameSeconds();
         }
-        if (stallSeconds >= STALL_SECONDS && defending && fightStance != 2) {
+        // Only for so long: with nothing to end it she stood there bat up for minutes, her order forgotten, before
+        // three that had not noticed her (2026-12-26). After that she goes and takes the front one, as when ordered.
+        if (stallSeconds >= STALL_SECONDS && stallSeconds < STALL_SECONDS + STALL_WATCH_SECONDS && defending && fightStance != 2) {
             if (walking) {
                 stopPath(fightResult());     // they are not coming: hold and watch
             }
@@ -6391,6 +6407,19 @@ public class NpcBody extends IsoPlayer {
         path.pathToLocationF(target.getX(), target.getY(), target.getZ());
     }
 
+    private IsoZombie missedStill;    // it stood still and her swing did not reach it: from here she steps in to real reach
+    private float missedX;
+    private float missedY;
+
+    /** Whether her last swing at this one fell short and it still stands there: it will not walk into the next one either. */
+    private boolean mustStepIn(IsoZombie zombie) {
+        if (zombie != missedStill) return false;
+        if (!zombie.isDead() && !zombie.isProne()
+                && Math.hypot(zombie.getX() - missedX, zombie.getY() - missedY) < WHIFF_STILL_TILES) return true;
+        missedStill = null;
+        return false;
+    }
+
     /**
      * After a swing: a zombie that neither lost health nor moved was not reached, furniture
      * in the way. Two of those in a row and she tries another spot or leaves it, instead of
@@ -6408,11 +6437,21 @@ public class NpcBody extends IsoPlayer {
                 landed ? "hit" : "miss", shotChance, shotWaited, target.isDead() ? swingTargetHealth : swingTargetHealth - target.getHealth()));
             shotChance = -1;
         }
-        if (spotFor != target) {
-            whiffs = 0;                      // only after a failed route: normal fights are never affected
+        boolean still = Math.hypot(target.getX() - swingTargetX, target.getY() - swingTargetY) < WHIFF_STILL_TILES;
+        // The swing starts early, for a zombie walking into it. One that stands still (it has not noticed her, or
+        // cannot come) was swung at from just out of reach over and over, for minutes (2026-12-26).
+        boolean fellShort = still && !landed && !swingWasShove && !target.isProne() && gunInHands() == null;
+        if (fellShort) {
+            missedStill = target;
+            missedX = target.getX();
+            missedY = target.getY();
+        } else if (target == missedStill) {
+            missedStill = null;
+        }
+        if (spotFor != target && !(fellShort && DistTo(target) <= reach())) {
+            whiffs = 0;                      // only after a failed route, or missing a still one from within reach
             return;
         }
-        boolean still = Math.hypot(target.getX() - swingTargetX, target.getY() - swingTargetY) < WHIFF_STILL_TILES;
         if (target.isDead() || swingWasShove || !still || target.getHealth() < swingTargetHealth - 0.0001f) {
             whiffs = 0;
             return;

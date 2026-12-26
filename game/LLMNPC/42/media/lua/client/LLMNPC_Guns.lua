@@ -97,3 +97,31 @@ local function hookGunworks()
 end
 
 Events.OnGameStart.Add(hookGunworks)
+
+-- Her chat bar opens with G, and Gunworks changes its bipod mode with G: every line to her changed the mode too, and
+-- the player said so out loud, with no gun in hand (2026-12-26). While both are the same key, the bipod has it only
+-- when the gun in hand has one. Another key for either, in the options, and this stays out of the way.
+local function shareBipodKey()
+    if not modOn("SWMG") then return end
+    local ok, keys = pcall(require, "WeaponSystems/ISUI/GunworksKeybinds")
+    local ok2, bipod = pcall(require, "WeaponSystems/Utils/BipodSystem")
+    if not ok or not ok2 or type(keys) ~= "table" or type(keys.GetBoundKey) ~= "function"
+        or type(bipod) ~= "table" or type(bipod.IsRegisterBipodDeployed) ~= "function" then
+        L.log("keys: Gunworks is on, but its bipod key was not found")
+        return
+    end
+    if keys.LLMNPC_shared then return end
+    keys.LLMNPC_shared = true
+    local before = keys.GetBoundKey
+    keys.GetBoundKey = function(action, fallback)
+        local key = before(action, fallback)
+        if action ~= "Gunworks_BipodMode" or not LLMNPC_Options or key ~= LLMNPC_Options.chatKey() then return key end
+        local player = getPlayer()
+        local gun = player and player:getPrimaryHandItem()
+        local ok3, has = pcall(function() return instanceof(gun, "HandWeapon") and bipod.IsRegisterBipodDeployed(gun) end)
+        return ok3 and has and key or -1
+    end
+    L.log("keys: the bipod mode key is shared with her chat bar")
+end
+
+Events.OnGameStart.Add(shareBipodKey)

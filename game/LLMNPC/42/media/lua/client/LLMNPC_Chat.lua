@@ -4,7 +4,7 @@
 -- clock swaps the bar for the history (a back arrow brings it back), the gear opens the settings above
 -- it. Her words appear as she says them. Movable by dragging; the spot is kept with the save. Over the
 -- walkie-talkie the panel sits in a cartoon radio, no portrait. Shut, a small pill counts unread lines.
--- Voice: hold the talk key (Mouse 4 by default) or click the mic; VoiceInput (Java) records and writes
+-- Voice: hold the talk key (Caps Lock or Mouse 4 by default) or click the mic; VoiceInput (Java) records and writes
 -- it down, and it goes out as a typed line.
 -- The game draws only square boxes: rounded shapes are tinted textures in media/ui/LLMNPC made by
 -- scripts/make_ui_textures.py (nine-patch panels the game stretches without bending the corners).
@@ -428,6 +428,7 @@ LLMNPC_Chat.wrapText = wrap   -- also for the choice window (LLMNPC_Choice)
 function LLMNPC_Chat.fitText(text, width) return fit(text, UIFont.Small, width) end
 
 local function keyName(key)
+    if key == Keyboard.KEY_CAPITAL then return "Caps Lock" end   -- the game calls it CAPITAL
     local ok, name = pcall(function() return Keyboard.getKeyName(key) end)
     return ok and name or tostring(key)
 end
@@ -1435,9 +1436,9 @@ local function setNote(why)
     noteUntil = getTimestampMs() + math.max(NOTE_MS, #note * 60)
 end
 
--- How the player opens the bar, in words: "Mouse 5 or ," by default.
+-- How the player opens the bar, in words: "Mouse 5 or G" by default.
 function LLMNPC_Chat.openKeyName()
-    local key = LLMNPC_Options and LLMNPC_Options.chatKey and LLMNPC_Options.chatKey() or Keyboard.KEY_COMMA
+    local key = LLMNPC_Options and LLMNPC_Options.chatKey and LLMNPC_Options.chatKey() or Keyboard.KEY_G
     local name = key and key > 0 and keyName(key) or nil
     -- a bare "," read as a cut-off line (2026-11-29): punctuation keys by name
     local names = { COMMA = "the comma key (,)", PERIOD = "the period key (.)", SLASH = "the slash key (/)",
@@ -1448,12 +1449,12 @@ function LLMNPC_Chat.openKeyName()
     return mouse and LLMNPC_T("Mouse 5") or (name or LLMNPC_T("the chat key"))
 end
 
--- The keys that open the bar as they are bound now, as they read on the key cap: { "Mouse 5", "," } by default.
+-- The keys that open the bar as they are bound now, as they read on the key cap: { "Mouse 5", "G" } by default.
 -- For notices that draw them as keys (2026-11-29).
 function LLMNPC_Chat.openKeys()
     local out = {}
     if LLMNPC_Chat.mouseOpens() then out[#out + 1] = LLMNPC_T("Mouse 5") end
-    local key = LLMNPC_Options and LLMNPC_Options.chatKey and LLMNPC_Options.chatKey() or Keyboard.KEY_COMMA
+    local key = LLMNPC_Options and LLMNPC_Options.chatKey and LLMNPC_Options.chatKey() or Keyboard.KEY_G
     local name = key and key > 0 and keyName(key) or nil
     if name then
         local caps = { COMMA = ",", PERIOD = ".", SLASH = "/", SEMICOLON = ";", APOSTROPHE = "'", MINUS = "-",
@@ -1466,17 +1467,17 @@ end
 -- Mouse 5 opens the bar too, unless it is the talk button.
 function LLMNPC_Chat.mouseOpens()
     if not (LLMNPC_Options and LLMNPC_Options.chatMouse and LLMNPC_Options.chatMouse()) then return false end
-    local kind, which = "mouse", 3
-    if LLMNPC_Options.talkButton then kind, which = LLMNPC_Options.talkButton() end
-    return not (kind == "mouse" and which == 4)
+    local _, mouse = LLMNPC_Options.talkWith()
+    return mouse ~= 4
 end
 
 function LLMNPC_Chat.talkKeyName()
-    local kind, which = "mouse", 3
-    if LLMNPC_Options and LLMNPC_Options.talkButton then kind, which = LLMNPC_Options.talkButton() end
-    if kind == "mouse" then return LLMNPC_T(which == 4 and "Mouse 5" or "Mouse 4") end
-    if kind == "key" and which and which > 0 then return keyName(which) end
-    return LLMNPC_T("the mic button")
+    local key, mouse = nil, nil
+    if LLMNPC_Options and LLMNPC_Options.talkWith then key, mouse = LLMNPC_Options.talkWith() end
+    local name = key and keyName(key) or nil
+    if mouse and name then return LLMNPC_T(mouse == 4 and "Mouse 5 or %1" or "Mouse 4 or %1", name) end
+    if mouse then return LLMNPC_T(mouse == 4 and "Mouse 5" or "Mouse 4") end
+    return name or LLMNPC_T("the mic button")
 end
 
 function LLMNPC_Chat.startListening()
@@ -1499,17 +1500,14 @@ local talkWasDown = false
 local openWasDown = false
 
 local function talkDown()
-    if not LLMNPC_Options or not LLMNPC_Options.talkButton then return false end
-    local kind, which = LLMNPC_Options.talkButton()
-    if kind == "mouse" then
-        local ok, down = pcall(isMouseButtonDown, which)
-        return ok and down == true
-    elseif kind == "key" and which and which > 0 then
-        local window = LLMNPC_Chat.instance
-        if window and window.entry:isFocused() then return false end
-        return isKeyDown(which)
+    if not LLMNPC_Options or not LLMNPC_Options.talkWith then return false end
+    local key, mouse = LLMNPC_Options.talkWith()
+    if mouse then
+        local ok, down = pcall(isMouseButtonDown, mouse)
+        if ok and down == true then return true end
     end
-    return false
+    -- false while he types in any text box (the game's own rule): there Caps Lock is only Caps Lock
+    return key ~= nil and isKeyDown(key)
 end
 
 local function onTick()

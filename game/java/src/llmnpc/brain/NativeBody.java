@@ -1005,8 +1005,8 @@ public final class NativeBody implements Body {
                     case "tend_animals" -> c.params.getOrDefault("task", "all") + ":" + c.params.getOrDefault("which", "");
                     case "herd_animals" -> c.params.getOrDefault("task", "lead") + ":" + c.params.getOrDefault("which", "");
                     case "slaughter_animals" -> c.params.getOrDefault("task", "all") + ":" + c.params.getOrDefault("which", "");
-                    // what|from|to: a key, or @x,y,z for a place (an anchor), "" for the floor around her
-                    case "haul" -> c.params.getOrDefault("what", "") + "|" + placeOf(c.key, c.x, c.y, c.z) + "|"
+                    // what|from|to: a key, or @x,y,z for a place (an anchor), "" for the floor around her, "me" for what she carries
+                    case "haul" -> c.params.getOrDefault("what", "") + "|" + (c.params.containsKey("mine") ? "me" : placeOf(c.key, c.x, c.y, c.z)) + "|"
                         + placeOf(String.valueOf(c.params.getOrDefault("to_key", "")), num(c.params.get("to_x")), num(c.params.get("to_y")), num(c.params.get("to_z")));
                     // task|key: the vehicle, gas pump or generator ("" for the nearest pump)
                     case "fuel" -> c.params.getOrDefault("task", "fill") + "|" + (c.key == null || c.key.equals("null") ? "" : c.key);

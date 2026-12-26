@@ -3249,6 +3249,19 @@ local function fitsHer(npc, item)
         and npc:getInventory():hasRoomFor(npc, item)
 end
 
+-- What she carries and may put away: never what she wears, holds or has on her belt, her keepsakes or a marked
+-- favourite; her walkie-talkie only when he names it (without it he cannot reach her from afar).
+local function mayPutAway(npc, item, what)
+    if npc:getWornItems() and npc:getWornItems():contains(item) then return false end
+    if npc:isEquipped(item) or item:getAttachedSlot() >= 0 or item:isFavorite() then return false end
+    if item:hasModData() and item:getModData()["LLMNPC_keepsake"] ~= nil then return false end
+    if instanceof(item, "Radio") and item:getDeviceData() and item:getDeviceData():getIsTwoWay() then
+        local w = what:lower()
+        if not (w:find("radio") or w:find("walkie")) then return false end
+    end
+    return npc:haulWants(item, what)
+end
+
 HaulKind = { noun = "things" }
 
 function HaulKind.start(c, npc)
@@ -3262,6 +3275,17 @@ function HaulKind.start(c, npc)
     for item in pairs(haulCarrying) do
         if npc:getInventory():containsRecursive(item) and npc:haulWants(item, what) then c.load[item] = true
         elseif not npc:getInventory():containsRecursive(item) then haulCarrying[item] = nil end
+    end
+    c.mine = from == "me"
+    if c.mine then
+        local n = 0
+        for _, item in ipairs(itemsOf(npc, function(i) return mayPutAway(npc, i, what) end)) do
+            if n < c.limit then
+                c.load[item] = true
+                n = n + 1
+            end
+        end
+        if n == 0 then return "you carry nothing " .. (what ~= "" and ("like that (" .. what .. ") ") or "") .. "you could put away" end
     end
     c.fromSpot = from == "" and npc:getCurrentSquare() or haulSpot(from)
     -- Named things not at her feet: the nearest that lie on the floor within HAUL_SEEK_TILES ("bring the logs lying
@@ -3290,7 +3314,7 @@ function HaulKind.start(c, npc)
         end
         lastHaul = { what = what, to = to, spot = c.fromSpot, at = now }
     end
-    if from ~= "" and not c.fromSpot then
+    if from ~= "" and not c.mine and not c.fromSpot then
         c.fromBoxes = npc:haulContainers(from)
         c.fromGround = from:sub(1, 1) == "i"
         if c.fromBoxes:size() == 0 and not c.fromGround then return "you cannot find the place to take them from" end
@@ -3368,7 +3392,7 @@ function HaulKind.next(c, npc)
     c.summary = haulSummary(c)
     local carried = carriedLoad(c, npc)
     local want, tooMuch = nil, false
-    if c.done + #carried < c.limit then want, tooMuch = nextToTake(c, npc) end
+    if not c.mine and c.done + #carried < c.limit then want, tooMuch = nextToTake(c, npc) end
     -- Take more while there is more and it fits.
     if want then
         if want.box then
@@ -3387,6 +3411,9 @@ function HaulKind.next(c, npc)
     -- Then take it there.
     local item = carried[1]
     if item then
+        -- Where it goes cannot be reached (a container that cannot is skipped below, this is the place itself): she
+        -- says so. Without this she picked the same thing again for ever (2026-12-26).
+        if c.skip[item] then return nil, "you cannot get to where it should go; you still carry it" end
         if c.toSpot then
             return { o = item, item = item, task = "drop", sq = c.toSpot, stands = squareStands(c.toSpot), lacks = {} }
         end
@@ -3398,7 +3425,8 @@ function HaulKind.next(c, npc)
                 local door = doorFirst(c, box)
                 if door == "locked" then return nil, "the vehicle is locked" end
                 if door then return door end
-                return { o = item, item = item, box = box, task = "put", stands = boxStands(box), lacks = {} }
+                -- o = the container: one she cannot get to is left out, and the next one tried
+                return { o = box, item = item, box = box, task = "put", stands = boxStands(box), lacks = {} }
             end
         end
         -- Nowhere with room: on the floor beside the first of them.

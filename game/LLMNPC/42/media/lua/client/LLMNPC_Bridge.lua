@@ -1070,7 +1070,7 @@ end
 
 local function onKeyPressed(key)
     if not LLMNPC_Base.player() or isGamePaused() then return end
-    local wanted = LLMNPC_Options and LLMNPC_Options.chatKey and LLMNPC_Options.chatKey() or Keyboard.KEY_COMMA
+    local wanted = LLMNPC_Options and LLMNPC_Options.chatKey and LLMNPC_Options.chatKey() or Keyboard.KEY_G
     if key == wanted and LLMNPC_Chat then
         -- A mark made with the point key stays for the line he is about to type.
         if not (mark and pointing == mark.cue) then pointing = nil end
@@ -1275,7 +1275,8 @@ LLMNPC_Link = {
     end,
     howHeard = function()
         local ok, how = pcall(howHeard)
-        return ok and how or "near"
+        if not ok then return "near" end
+        return how   -- nil when she cannot hear him: "or near" here showed "nearby" off her channel or far off
     end,
     name = function() return NAME end,
     history = function()
