@@ -629,10 +629,11 @@ public class NpcBody extends IsoPlayer {
     private void keepAlive(String why) {
         var body = getBodyDamage();
         if (body != null && body.getHealth() < HEALTH_FLOOR) {
-            body.AddGeneralHealth(HEALTH_FLOOR + 1f - Math.max(0f, body.getHealth()));
-            // The overall value is its own: pushed below zero it stays there while her parts are whole
-            // (2026-11-15: 0 health, all parts at 100, the game treating her as dead).
-            if (body.getHealth() < HEALTH_FLOOR) body.setOverallBodyHealth(HEALTH_FLOOR + 1f);
+            // Her parts too, not only the overall value: the game works that out from them again, and after one
+            // very heavy blow it was back at 0 the next frame. Far from him her own area was then given up as a dead
+            // one's, nothing updated her any more, and she was gone for good (2026-12-26). The overall value can also
+            // be stuck below zero while her parts are whole (2026-11-15); raise() sees to both.
+            NpcDowned.raise(body, HEALTH_FLOOR + 1f);
         }
         if (getHealth() <= 0f) setHealth(1f);
         super.setDeathDragDown(false);

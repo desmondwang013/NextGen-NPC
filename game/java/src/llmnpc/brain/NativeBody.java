@@ -538,6 +538,7 @@ public final class NativeBody implements Body {
         if (call == null || !status.state.equals("running")) return;
         if (ack < callToken) return;
         if (call.module.equals("follow")) watchFollow();
+        else if (wayIn == 1) updateWayIn();
         else if (LOOT_MODULES.contains(call.module)) updateLoot();
         else if (CARE_MODULES.contains(call.module)) updateCare();
         else if (JOB_MODULES.contains(call.module)) updateJob();
@@ -570,6 +571,35 @@ public final class NativeBody implements Body {
         }
     }
 
+    /**
+     * Searching a building from outside it: the search looks for a path to its containers and nothing else, so with
+     * the near doors locked it gave up in seconds beside an open one ("no way in", 2026-12-26). Then she goes in the
+     * way move_to does (its doors, then its windows), and the search starts once more. 0 not needed, 1 going in, 2 done.
+     */
+    private int wayIn;
+    private String lootCommand = "";
+
+    private void updateWayIn() {
+        if (result.equals("window")) {
+            status = new ModuleStatus("running", "its doors are shut: you are getting in through a window to search it");
+            return;
+        }
+        ModuleStatus end = result.equals("blocked") ? new ModuleStatus("failed", "") : finished(result);
+        if (end == null) {
+            status = new ModuleStatus("running", "looking for a way in to search it");
+            return;
+        }
+        wayIn = 2;
+        if (end.state.equals("succeeded")) {
+            callToken = send(lootCommand);
+            status = new ModuleStatus("running", "inside now: starting the search");
+            return;
+        }
+        send("stop");
+        status = new ModuleStatus("failed", "searched 0 containers in the building: you found no way in, by a door or a window"
+            + " (that is all you know of why); you took nothing");
+    }
+
     private void updateLoot() {
         Map<String, String> report = Needs.fields(lootReport, ",");
         boolean building = call.key != null && call.key.startsWith("b");
@@ -591,6 +621,12 @@ public final class NativeBody implements Body {
         }
         if ("zombie".equals(report.get("stopped"))) result = "loot_interrupted";
         if (!LOOT_ENDS.containsKey(result)) return;
+        if (building && result.equals("loot_unreachable") && wayIn == 0 && call.x != null && call.y != null) {
+            wayIn = 1;
+            walk(call.x, call.y, call.z);
+            status = new ModuleStatus("running", "looking for a way in to search it");
+            return;
+        }
         String took = report.getOrDefault("took", "").replace("/", ", ");
         boolean looked = List.of("look").equals(call.params.get("priority_tags"));
         String words = looked && result.equals("loot_nothing") ? "you looked inside" : LOOT_WORDS.get(result);
@@ -941,6 +977,7 @@ public final class NativeBody implements Body {
         }
         followMark = null;
         followRetried = false;
+        wayIn = 0;
         List<String> ruleList = new ArrayList<>();
         if (c.params.get("rules") instanceof List<?> l) for (Object r : l) ruleList.add(String.valueOf(r));
         String rules = String.join(",", ruleList);
@@ -962,7 +999,8 @@ public final class NativeBody implements Body {
                 }
                 // How many, when he wants only some ("grab two cans of beans", 2026-11-28).
                 if (c.params.get("count") instanceof Number n) tags.add("count:" + n.intValue());
-                callToken = send(Py.rstrip("loot " + c.key + " " + String.join(",", tags), " \t"));
+                lootCommand = Py.rstrip("loot " + c.key + " " + String.join(",", tags), " \t");
+                callToken = send(lootCommand);
             }
             case "eat", "drink", "equip" -> {
                 String item = String.valueOf(c.params.getOrDefault("item", ""));

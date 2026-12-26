@@ -1082,9 +1082,9 @@ local function zombieLine()
 end
 
 local function writeReport()
-    if not npc then return end
-    local p = getPlayer()
     local real = getSpecificPlayer(0)
+    if not npc or not real then return end   -- no player between his death and the next character
+    local p = getPlayer()
     local who = "instance=" .. (p == npc and "NPC" or "player") .. " real0="
         .. string.format("%.1f/%s", real:getBodyDamage():getOverallBodyHealth(), tostring(real:isDead()))
         .. " camera=" .. (getCameraCharacter and tostring(getCameraCharacter() == npc) or "?")

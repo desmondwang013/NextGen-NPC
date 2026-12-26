@@ -81,6 +81,28 @@ public final class NpcView {
         return IsoPlayer.players;
     }
 
+    // The world whose lighting engine has worked for her slot. From then on that engine wants the slot every frame:
+    // left out, it computes nobody's sight any more and the human player's screen is black for good (2026-12-24;
+    // 2026-12-26: he had used the viewer once, died, and his next character saw nothing). So in that world her slot is
+    // counted for light even while she has no body or no area: the game takes a slot without a player as it is.
+    private static volatile IsoCell litCell;
+
+    /** "light": as count(), and her slot too once the lighting engine of this world has worked for it. */
+    public static int lightCount() {
+        return IsoPlayer.numPlayers <= SLOT && slotLit() ? SLOT + 1 : count();
+    }
+
+    static boolean slotLit() {
+        IsoCell cell = litCell;
+        return cell != null && IsoWorld.instance != null && IsoWorld.instance.currentCell == cell;
+    }
+
+    /** From NpcWorld, once her area is there: a new body of hers takes the slot again, with the window closed. */
+    static void keepSlot(NpcBody body) {
+        if (broken || !slotLit() || her == body || closing > 0) return;
+        if ("ok".equals(open(body))) close("closed");
+    }
+
     /** "arg": the count as the size of a slot's picture has it: slot 3 is a quarter of the screen. */
     public static int glCount(int slot) {
         return slot == SLOT && her != null ? SLOT + 1 : IsoPlayer.numPlayers;
@@ -156,6 +178,7 @@ public final class NpcView {
             settleTries = 0;
             hidden = false;
             open = true;
+            litCell = IsoWorld.instance.currentCell;
             System.out.println("[LLMNPC] her viewer: open");
             return "ok";
         } catch (Throwable exc) {
@@ -167,7 +190,8 @@ public final class NpcView {
     /** The window closed by the player ("closed") only stops her picture: her slot stays in the lighting engine.
      *  Once the engine has worked for her slot and the slot is then left out, the human player's sight is no
      *  longer computed wherever he next jumps or drives to: his screen stays black (found 2026-12-24; while her
-     *  slot stays in, his sight is right everywhere). Any other reason gives the slot up as before. */
+     *  slot stays in, his sight is right everywhere). Any other reason takes her out of the slot, which the
+     *  lighting engine goes on counting (lightCount). */
     public static String close(String reason) {
         if (!open && her == null) return "ok";
         if (open && "closed".equals(reason)) {
@@ -268,7 +292,7 @@ public final class NpcView {
         if (swapsDone) return true;
         String[][] wanted = {
             // light and sight for her slot
-            {"zombie/iso/LightingJNI", "view", "*"},
+            {"zombie/iso/LightingJNI", "light", "*"},
             // her slot's camera and brightness, set up with the others at the start of a frame
             {"zombie/core/sprite/SpriteRenderState", "view", "prePopulating"},
             // zombies and animals on her picture keep their models; who she can see fades in and out for her slot

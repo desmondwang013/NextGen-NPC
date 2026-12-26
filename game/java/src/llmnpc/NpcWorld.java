@@ -44,6 +44,7 @@ public final class NpcWorld {
      *   engine  numPlayers -> NpcWorld.count(), players -> NpcWorld.players()   (the world around her runs)
      * and for her viewer (NpcView), added when it is first opened:
      *   view    numPlayers -> NpcView.count(), players -> NpcView.players()     (light, sight and culling for her slot)
+     *   light   the same, and her slot stays counted once the lighting engine has worked for it (NpcView.lightCount)
      *   arg<n>  numPlayers -> NpcView.glCount(the method's int at local n)      (her slot's picture is a quarter)
      *   render  numPlayers -> NpcView.renderCount()                             (the same, on the drawing thread)
      *   humans  players -> NpcView.humans()                                     (who must not see her in slot 3)
@@ -114,11 +115,12 @@ public final class NpcWorld {
             IsoCell cell = IsoWorld.instance == null ? null : IsoWorld.instance.currentCell;
             IsoPlayer inSlot = IsoPlayer.players[SLOT];
             boolean taken = inSlot != null && inSlot != body;      // a fourth person at this computer (her viewer puts HER there)
-            if (joined != null && (joined != body || joinedCell != cell || taken || !wanted || body.isDead())) {
+            // Not left when she reads as dead: she never dies, and without her area nothing would bring her back.
+            if (joined != null && (joined != body || joinedCell != cell || taken || !wanted)) {
                 NpcView.close("her area is given up");
                 leave(joinedCell == cell && !taken);
             }
-            if (!wanted || broken || cell == null || body.isDead() || taken || IsoPlayer.numPlayers > SLOT) {
+            if (!wanted || broken || cell == null || taken || IsoPlayer.numPlayers > SLOT) {
                 return "off";
             }
             if (joined == null) {
@@ -150,6 +152,7 @@ public final class NpcWorld {
                 IsoPlayer.setInstance(was);
                 if (camera != null) IsoCamera.setCameraCharacter(camera);
             }
+            NpcView.keepSlot(body);
             return "in";
         } catch (Throwable exc) {
             broken = true;
@@ -206,7 +209,7 @@ public final class NpcWorld {
             IsoChunkMap.bSettingChunk.lock();
             try {
                 map.Unload();
-                map.ignore = true;
+                map.ignore = !NpcView.slotLit();     // an empty area, not none: see NpcView.lightCount
             } finally {
                 IsoChunkMap.bSettingChunk.unlock();
             }
@@ -328,7 +331,9 @@ public final class NpcWorld {
                                     super.visitMethodInsn(Opcodes.INVOKESTATIC, "llmnpc/NpcWorld", "players", ARRAY, false);
                                 } else if (count && mode.equals("view")) {
                                     super.visitMethodInsn(Opcodes.INVOKESTATIC, VIEWER, "count", "()I", false);
-                                } else if (list && mode.equals("view")) {
+                                } else if (count && mode.equals("light")) {
+                                    super.visitMethodInsn(Opcodes.INVOKESTATIC, VIEWER, "lightCount", "()I", false);
+                                } else if (list && (mode.equals("view") || mode.equals("light"))) {
                                     super.visitMethodInsn(Opcodes.INVOKESTATIC, VIEWER, "players", ARRAY, false);
                                 } else if (count && mode.startsWith("arg")) {
                                     super.visitVarInsn(Opcodes.ILOAD, Integer.parseInt(mode.substring(3)));

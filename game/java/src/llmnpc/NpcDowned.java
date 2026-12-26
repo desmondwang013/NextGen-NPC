@@ -320,11 +320,11 @@ final class NpcDowned {
     }
 
     /** Her health up to at least this: her parts, and the overall value, which is kept on its own. */
-    private static void raise(zombie.characters.BodyDamage.BodyDamage body, float to) {
+    static void raise(zombie.characters.BodyDamage.BodyDamage body, float to) {
         if (body == null || body.getHealth() >= to) return;
         // The game works the overall value out from her parts, and one push fell short: raised to 30 she stood at 16,
         // six above the floor (2026-12-20). Pushed and worked out again until it holds, all at once.
-        for (int i = 0; i < 60 && body.getHealth() < to - 0.05f; i++) {
+        for (int i = 0; i < 600 && body.getHealth() < to - 0.05f; i++) {
             body.AddGeneralHealth(to - body.getHealth());
             body.calculateOverallHealth();
         }

@@ -43,31 +43,38 @@ local RADIO_SETTLE_TICKS = 70   -- her line over the radio is shown once it stop
 local spokenLine = nil   -- her line as it streams in: kept once it stops growing
 local HISTORY_KEEP = 200
 
--- The range of a two-way radio this character can talk on (the player's must be on and powered), or nil.
-local function radioRange(character, mustBeOn)
+-- The two-way radio a character talks on: one that is on and powered before one that is not, then the one that
+-- reaches furthest (2026-12-26: it took the first in the bag, so a second, weaker one could cut them off).
+local function bestRadio(character)
     local items = character:getInventory():getItems()
+    local best, bestData, bestOn = nil, nil, false
     for i = 0, items:size() - 1 do
         local item = items:get(i)
         local data = instanceof(item, "Radio") and item:getDeviceData() or nil
         if data and data:getIsTwoWay() then
             local on = data:getIsTurnedOn() and (not data:getIsBatteryPowered() or data:getPower() > 0)
-            if on or not mustBeOn then return data:getTransmitRange() end
+            if not best or (on and not bestOn)
+                or (on == bestOn and data:getTransmitRange() > bestData:getTransmitRange()) then
+                best, bestData, bestOn = item, data, on
+            end
         end
     end
-    return nil
+    return best, bestData, bestOn
+end
+
+-- The range of the two-way radio this character talks on (the player's must be on and powered), or nil.
+local function radioRange(character, mustBeOn)
+    local item, data, on = bestRadio(character)
+    if not item or (mustBeOn and not on) then return nil end
+    return data:getTransmitRange()
 end
 
 -- The player's two-way radio and its device data, or nil.
 local function playerRadio()
     local player = LLMNPC_Base.player()
     if not player then return nil end
-    local items = player:getInventory():getItems()
-    for i = 0, items:size() - 1 do
-        local item = items:get(i)
-        local data = instanceof(item, "Radio") and item:getDeviceData() or nil
-        if data and data:getIsTwoWay() then return item, data end
-    end
-    return nil
+    local item, data = bestRadio(player)
+    return item, data
 end
 
 -- Her walkie-talkie's channel (2026-11-09: the player tunes in to find her). Picked once per
@@ -101,6 +108,10 @@ end
 -- "near", "radio", "phone", or nil when she cannot hear the player.
 local function howHeard()
     local player = LLMNPC_Base.player()
+    -- Off the map after his death, waiting for his next character to come near (Story's park): not "near".
+    if not npc and player then
+        if ModData.getOrCreate(SAVE_KEY).parked then return nil end
+    end
     if not npc or npc:isDead() or not player then return "near" end
     local gap = math.sqrt((player:getX() - npc:getX()) ^ 2 + (player:getY() - npc:getY()) ^ 2)
     local floors = math.abs(player:getZ() - npc:getZ())
