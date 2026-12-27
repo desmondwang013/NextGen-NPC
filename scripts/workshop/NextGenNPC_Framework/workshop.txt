@@ -17,6 +17,8 @@ description=[*]An API key for a language model, or a local model (see below). Mo
 description=[/list]
 description=
 description=[h2]Setup[/h2]
+description=[b]New here?[/b] Follow the [url=https://github.com/desmondwang013/NextGen-NPC/blob/main/docs/setup.md]step-by-step setup guide[/url].
+description=
 description=Open [b]Options > Mods > NextGen NPC[/b] and paste your key. With an OpenRouter key, that's all.
 description=
 description=For another service, press [b]Show advanced settings[/b] and enter its endpoint and model:

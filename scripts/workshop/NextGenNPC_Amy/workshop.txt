@@ -21,6 +21,7 @@ description=[*][b]Cost:[/b] roughly 30 to 60 US cents per hour of play with the 
 description=[*][b]Local models:[/b] one on your own PC (Ollama, LM Studio) needs no key and costs nothing. Experimental: follow the setup on the framework's page.
 description=[*]This mod only supports [b]single-player[/b] for now. I may consider multiplayer later, but it's not in the current plan. So no promises.
 description=[*][b]Needs[/b] Build 42, [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3619862853]ZombieBuddy[/url] and [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3863417760]NextGen NPC Framework[/url].
+description=[*][b]Setup:[/b] [url=https://github.com/desmondwang013/NextGen-NPC/blob/main/docs/setup.md]step-by-step guide[/url].
 description=[/list]
 description=
 description=[h2]How you meet her[/h2]
