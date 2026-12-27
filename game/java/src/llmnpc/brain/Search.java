@@ -176,7 +176,19 @@ public final class Search {
         /** Cosine similarity of the question a against the passage b, or null when not loaded. */
         Double similarity(String a, String b);
 
+        /** The same, but never waits to embed the passage b: null when it is not ready yet. */
+        default Double similarityIfReady(String a, String b) {
+            return similarity(a, b);
+        }
+
         double[] calibration();   // floor, span, use floor, use span
+
+        default Double meaningIfReady(String a, String b) {
+            Double s = similarityIfReady(a, b);
+            if (s == null) return null;
+            double[] c = calibration();
+            return Math.max(0.0, Math.min(1.0, (s - c[0]) / c[1]));
+        }
 
         default Double meaning(String a, String b) {
             Double s = similarity(a, b);
@@ -224,7 +236,7 @@ public final class Search {
             }
             wordScore = sum / Math.sqrt(query.terms.size());
         }
-        Double meaning = embedder != null ? embedder.meaning(query.text, entry.text()) : null;
+        Double meaning = embedder != null ? embedder.meaningIfReady(query.text, entry.text()) : null;
         double meaningScore = meaning == null ? 0.0 : meaning;
         double total = wordScore + 0.8 * meaningScore;
         List<String> why = new ArrayList<>();

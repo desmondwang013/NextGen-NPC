@@ -129,6 +129,12 @@ local function redrawModsPage()
     local view = screen.tabs:getView(name)
     if view then screen.tabs:removeView(view) end
     screen:addModOptionsPanel()
+    -- The game makes the new tick boxes empty and fills them in only when the options screen opens:
+    -- fill them in here, or Accept would save every mod's tick boxes as off (2026-12-27).
+    for _, gameOption in ipairs(screen.gameOptions.options) do
+        local prefix = gameOption.name and string.match(gameOption.name, "^([^%.]+)%.")
+        if prefix and ids[prefix] then pcall(function() gameOption:toUI() end) end
+    end
     screen.tabs:activateView(name)
 end
 

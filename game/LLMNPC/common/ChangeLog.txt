@@ -16,3 +16,8 @@ First release.
 [ 12/27/26 #3 ]
 - Fixed: removed the ZombieBuddy signature. It failed for players who cannot reach the Steam website, and blocked the mod.
 [ ------ ]
+
+[ 12/27/26 #4 ]
+- Fixed: "Show advanced settings" followed by Accept switched off the tick boxes of every mod. If you lost settings this way, please tick them again.
+- Fixed: in long sessions she could stop answering for a minute or two.
+[ ------ ]

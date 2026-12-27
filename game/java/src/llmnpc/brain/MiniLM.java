@@ -40,7 +40,14 @@ public final class MiniLM implements Search.Embedder {
     public volatile boolean failed = false;
     private final double[] calibration;
     private final String queryPrefix;
-    private final Map<String, float[]> cache = new LinkedHashMap<>();
+    /** At most this many vectors are kept (about 32 MB); past it the least recently used one goes. */
+    static final int CACHE_MAX = 20_000;
+    private final Map<String, float[]> cache = new LinkedHashMap<>(1024, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, float[]> eldest) {
+            return size() > CACHE_MAX;
+        }
+    };
 
     public MiniLM() {
         Object entry = ((Map<?, ?>) TxtSearch.MEANING_MODELS).get(NAME);
@@ -383,7 +390,6 @@ public final class MiniLM implements Search.Embedder {
         }
         float[] v = embed(text);
         synchronized (cache) {
-            if (cache.size() > 4000) cache.clear();
             cache.put(text, v);
         }
         return v;
@@ -393,6 +399,25 @@ public final class MiniLM implements Search.Embedder {
     public Double similarity(String a, String b) {
         float[] va = vector(queryPrefix + a), vb = vector(b);
         if (va == null || vb == null) return null;
+        double s = 0;
+        for (int j = 0; j < HIDDEN; j++) s += va[j] * vb[j];
+        return s;
+    }
+
+    /**
+     * For a search across a whole library: a passage not embedded yet is queued for the background
+     * thread and counts as unknown this time, so the search never embeds hundreds of texts while
+     * the player waits (2026-12-27).
+     */
+    @Override
+    public Double similarityIfReady(String a, String b) {
+        float[] vb = cached(b);
+        if (vb == null) {
+            prefetch(List.of(b));
+            return null;
+        }
+        float[] va = vector(queryPrefix + a);
+        if (va == null) return null;
         double s = 0;
         for (int j = 0; j < HIDDEN; j++) s += va[j] * vb[j];
         return s;
