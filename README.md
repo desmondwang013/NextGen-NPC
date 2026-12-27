@@ -40,6 +40,10 @@ Set in the game under Options, Mods, NextGen NPC. OpenRouter is the default.
 
 Other OpenAI-compatible services may work and are not tested.
 
+## Updates
+
+What changed in each update, with the exact fix: [CHANGELOG.md](CHANGELOG.md).
+
 ## Rights
 
 All rights reserved. See [LICENSE.md](LICENSE.md) and [THIRD_PARTY.md](THIRD_PARTY.md).
