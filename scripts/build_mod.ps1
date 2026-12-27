@@ -22,7 +22,10 @@ if ($LASTEXITCODE -ne 0 -or -not (Test-Path "$dest\llmnpc.jar")) { 'jar not made
 # the jar is unsigned, and no old signature is left beside it (a signature of another jar blocks the mod).
 $signing = "$env:USERPROFILE\.signing"
 Remove-Item -Force "$dest\llmnpc.jar.zbs" -ErrorAction SilentlyContinue
-if ((Test-Path "$signing\ed25519-private.der") -and (Test-Path "$signing\steamid64.txt")) {
+# Off unless LLMNPC_SIGN is 1 (2026-12-27): ZombieBuddy checks a signature against the author's Steam profile,
+# and where that page cannot be reached (mainland China, or Steam being down) it blocks a signed mod outright,
+# while an unsigned one can simply be allowed.
+if ($env:LLMNPC_SIGN -eq '1' -and (Test-Path "$signing\ed25519-private.der") -and (Test-Path "$signing\steamid64.txt")) {
     & "$jdk\java.exe" "$PSScriptRoot\ZbsSign.java" "$signing\ed25519-private.der" (Get-Content "$signing\steamid64.txt" -Raw).Trim() "$dest\llmnpc.jar" | Select-Object -First 1
     # A jar without its signature beside it must not go out: ZombieBuddy would show it as unsigned.
     if (-not (Test-Path "$dest\llmnpc.jar.zbs")) { 'signing failed: no llmnpc.jar.zbs'; exit 1 }

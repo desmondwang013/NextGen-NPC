@@ -12,3 +12,7 @@ First release.
 - Fixed: stability and privacy improvements.
 - Fixed: sorting picks the exact match first and reports what she still carries.
 [ ------ ]
+
+[ 12/27/26 #3 ]
+- Fixed: removed the ZombieBuddy signature. It failed for players who cannot reach the Steam website, and blocked the mod.
+[ ------ ]
