@@ -7,3 +7,8 @@ First release.
 - Updated: loot sorting. Ask her to put things away and each item goes where things like it are kept.
 - Updated: the mod is signed for ZombieBuddy, so you can choose to trust the author.
 [ ------ ]
+
+[ 12/27/26 #2 ]
+- Fixed: stability and privacy improvements.
+- Fixed: sorting picks the exact match first and reports what she still carries.
+[ ------ ]

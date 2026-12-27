@@ -15,6 +15,7 @@ Copy-Item -Recurse -Force "$repo\game\java\resources\*" $out
 $dest = "$repo\game\LLMNPC\42\media\java"
 New-Item -ItemType Directory -Force $dest | Out-Null
 & "$Jdk\jar.exe" --create --file "$dest\llmnpc.jar" -C $out .
+if ($LASTEXITCODE -ne 0 -or -not (Test-Path "$dest\llmnpc.jar")) { 'jar not made'; exit 1 }
 "built $dest\llmnpc.jar"
 # Signed for ZombieBuddy (llmnpc.jar.zbs beside the jar) when this computer has a signing key and a Steam ID:
 # %USERPROFILE%\.signing\ed25519-private.der and steamid64.txt (scripts/ZbsSign.java makes the key). Without them
@@ -23,4 +24,6 @@ $signing = "$env:USERPROFILE\.signing"
 Remove-Item -Force "$dest\llmnpc.jar.zbs" -ErrorAction SilentlyContinue
 if ((Test-Path "$signing\ed25519-private.der") -and (Test-Path "$signing\steamid64.txt")) {
     & "$jdk\java.exe" "$PSScriptRoot\ZbsSign.java" "$signing\ed25519-private.der" (Get-Content "$signing\steamid64.txt" -Raw).Trim() "$dest\llmnpc.jar" | Select-Object -First 1
+    # A jar without its signature beside it must not go out: ZombieBuddy would show it as unsigned.
+    if (-not (Test-Path "$dest\llmnpc.jar.zbs")) { 'signing failed: no llmnpc.jar.zbs'; exit 1 }
 }

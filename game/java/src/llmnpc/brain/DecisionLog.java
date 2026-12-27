@@ -16,8 +16,23 @@ public class DecisionLog {
 
     public DecisionLog(File folder) {
         if (folder != null) folder.mkdirs();
+        if (folder != null) prune(folder);
         path = folder == null ? null
             : new File(folder, "decisions-" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss")) + ".jsonl");
+    }
+
+    static final int KEPT = 9;   // older sessions kept beside the new one
+
+    /** These logs hold what was said: only the newest sessions stay on the disk. */
+    static void prune(File folder) {
+        try {
+            File[] old = folder.listFiles((d, n) -> n.startsWith("decisions-") && n.endsWith(".jsonl"));
+            if (old == null || old.length <= KEPT) return;
+            java.util.Arrays.sort(old, java.util.Comparator.comparing(File::getName));
+            for (int i = 0; i < old.length - KEPT; i++) old[i].delete();
+        } catch (RuntimeException exc) {
+            // the log is a convenience: never in the way of starting
+        }
     }
 
     /** kv: alternating names and values, in order. */

@@ -446,6 +446,12 @@ local function spawnBody(forename, x, y, z)
         log("body " .. npc:getDescriptor():getForename() .. " restored at " .. x .. "," .. y .. "," .. z)
         return
     end
+    -- Her saved character was there and could not be read: that file is kept aside, the new one below does not
+    -- replace the only copy of her.
+    if restoring then
+        local kept = npc:setAsideCharacter()
+        log("her saved character could not be read: " .. (kept and "kept beside the save as llmnpc_character.bin.unread-..." or "left untouched, nothing is saved over it"))
+    end
     setUpForMods()
     local ok, err = pcall(applyLook, true)
     if not ok then log("look failed: " .. tostring(err)) end
@@ -2113,7 +2119,10 @@ local function startBrain()
         log("brain not started: " .. tostring(why))
         local player = LLMNPC_Story.him()
         if player then
-            player:setHaloNote(LLMNPC_T("%1 can't think yet: add an API key in Options, Mods, NextGen NPC", NAME), 255, 200, 100, 900)
+            local text = tostring(why):find("no API key", 1, true)
+                and LLMNPC_T("%1 can't think yet: add an API key in Options, Mods, NextGen NPC", NAME)
+                or LLMNPC_T("%1 can't start: %2", NAME, tostring(why))
+            player:setHaloNote(text, 255, 200, 100, 900)
         end
     else
         log("brain started inside the game")
@@ -2122,9 +2131,9 @@ end
 
 Events.OnGameStart.Add(function()
     local writer = getFileWriter(IN_FILE, true, false)  -- nothing from an earlier session runs
-    writer:close()
+    if writer then writer:close() end
     local chat = getFileWriter(CHAT_FILE, true, false)
-    chat:close()
+    if chat then chat:close() end
     -- The framework alone, or a save whose character mod is off: nobody is made, and he is told why.
     if not LLMNPC_Packs.id() then
         local record = saved()

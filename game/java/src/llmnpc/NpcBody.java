@@ -1457,12 +1457,34 @@ public class NpcBody extends IsoPlayer {
                 bytes = java.util.Arrays.copyOf(out.array(), out.position());
             }
             java.io.File file = characterFile();
+            if (unreadKept != null && unreadKept.equals(file.getPath()) && file.exists()) return false;   // see setAsideCharacter
             java.io.File temp = new java.io.File(file.getPath() + ".tmp");
             java.nio.file.Files.write(temp.toPath(), bytes);
             java.nio.file.Files.move(temp.toPath(), file.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             return true;
         } catch (Throwable exc) {
             System.out.println("[LLMNPC] saving her character failed: " + exc);
+            return false;
+        }
+    }
+
+    private static volatile String unreadKept;   // a saved character that could be neither read nor moved: not written over
+
+    /**
+     * The saved character could not be read: it is kept under another name, so the new one saved after it does
+     * not replace the only copy. False when it could not be moved: then nothing is saved over it in this session.
+     */
+    public boolean setAsideCharacter() {
+        java.io.File file = characterFile();
+        if (!file.exists()) return true;
+        try {
+            java.io.File kept = new java.io.File(file.getPath() + ".unread-" + System.currentTimeMillis());
+            java.nio.file.Files.move(file.toPath(), kept.toPath());
+            System.out.println("[LLMNPC] her saved character could not be read; kept as " + kept.getName());
+            return true;
+        } catch (Throwable exc) {
+            unreadKept = file.getPath();
+            System.out.println("[LLMNPC] her saved character could not be read or moved; it is left as it is: " + exc);
             return false;
         }
     }

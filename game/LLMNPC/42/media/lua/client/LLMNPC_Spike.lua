@@ -1121,8 +1121,6 @@ Events.OnCharacterDeath.Add(function(character)
 end)
 
 Events.OnGameStart.Add(function()
-    local writer = getFileWriter(CMD_FILE, true, false)  -- nothing from an earlier session runs
-    writer:close()
     -- The test driver is for developers only (2026-12-22, before release): it reads commands, any Lua among
     -- them, from a file four times a second and writes a report as often. Off unless "Job test menu
     -- (developers)" is ticked in the options; nothing in the mod itself needs it.
@@ -1130,6 +1128,9 @@ Events.OnGameStart.Add(function()
         log("spike off (developer option not ticked)")
         return
     end
+    local writer = getFileWriter(CMD_FILE, true, false)  -- nothing from an earlier session runs
+    if not writer then log("spike off: the command file cannot be cleared") return end
+    writer:close()
     log("spike loaded")
     Events.OnTick.Add(onTick)
     Events.OnTick.Add(onRecTick)

@@ -167,7 +167,7 @@ options:addTextEntry("speechEndpoint", LLMNPC_T("Speech endpoint"), "",
 options:addTextEntry("speechModel", LLMNPC_T("Speech model"), "",
     LLMNPC_T("The transcription model at that endpoint, such as whisper-large-v3-turbo. Empty: whisper-1."))
 options:addTextEntry("speechKey", LLMNPC_T("Speech API key"), "",
-    LLMNPC_T("The key for the speech endpoint, if it needs its own. Empty: the API key above."))
+    LLMNPC_T("The key for the speech endpoint, if it needs one. Empty: the API key above is used only when the speech endpoint is the same server, otherwise no key is sent."))
 options:addTickBox("record", LLMNPC_T("Record sessions (developers)"), false,
     LLMNPC_T("Keep every frame of each session in Zomboid/Lua/llmnpc/traces, to replay it later. About a megabyte a minute."))
 options:addTickBox("tests", LLMNPC_T("Test menu and test driver (developers)"), false,

@@ -1351,6 +1351,8 @@ function LLMNPC_Chat:render()
 end
 
 function LLMNPC_Chat:close()
+    -- A microphone opened by a click stays open until the next click: closing the chat ends it, nothing is sent.
+    if VoiceInput and VoiceInput.status() == "listening" then VoiceInput.cancel() end
     if link() and link().setRadioOpen then link().setRadioOpen(false) end
     if self.staticSound then
         pcall(stop, self.staticSound, self.staticUI)
@@ -1511,7 +1513,12 @@ local function talkDown()
 end
 
 local function onTick()
-    if not LLMNPC_Base.player() or not VoiceInput then return end
+    if not VoiceInput then return end
+    if not LLMNPC_Base.player() then   -- dead or leaving: no open microphone, no late message
+        if VoiceInput.status() ~= "idle" then VoiceInput.cancel() end
+        talkWasDown = false
+        return
+    end
     local down = talkDown() and not isGamePaused()
     if down and not talkWasDown then
         LLMNPC_Chat.startListening()
@@ -1557,6 +1564,18 @@ if LLMNPC_FontMenuTick then Events.OnFETick.Remove(LLMNPC_FontMenuTick) end
 LLMNPC_FontMenuTick = fontTick
 Events.OnFETick.Add(fontTick)
 Events.OnTick.Add(onTick)
+-- A recording never outlives its world: what was being said in one save is not sent in the next, and the
+-- microphone is not left open in the main menu.
+local function dropVoice() if VoiceInput then VoiceInput.cancel() end end
+if LLMNPC_DropVoice then
+    Events.OnGameStart.Remove(LLMNPC_DropVoice)
+    Events.OnMainMenuEnter.Remove(LLMNPC_DropVoice)
+    Events.OnPlayerDeath.Remove(LLMNPC_DropVoice)
+end
+LLMNPC_DropVoice = dropVoice
+Events.OnGameStart.Add(dropVoice)
+Events.OnMainMenuEnter.Add(dropVoice)
+Events.OnPlayerDeath.Add(dropVoice)
 
 -- The pill shown while the bar is shut and she has said something since ---------------------------
 

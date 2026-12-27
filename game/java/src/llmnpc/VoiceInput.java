@@ -71,6 +71,7 @@ public final class VoiceInput {
     // "" is Windows' default recording device. On the author's laptop that gave pure zeros while both real
     // microphones were live (2026-11-08), so a clip of exact silence moves on to a real microphone.
     private static volatile String microphone = "";   // "Record sessions" on: the last clip is kept here
+    private static volatile int session = 0;          // raised by cancel(): results of an older recording are dropped
     private static final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 
     /** The endpoints and keys, from the options (the same "name=value" text the brain gets). */
@@ -130,10 +131,18 @@ public final class VoiceInput {
             while (open.isOpen()) {
                 int n = open.read(buffer, 0, buffer.length);
                 if (n <= 0) break;
+                boolean full;
                 synchronized (pcm) {
                     if (pcm.size() < MAX_SECONDS * BYTES_PER_SECOND) pcm.write(buffer, 0, n);
+                    full = pcm.size() >= MAX_SECONDS * BYTES_PER_SECOND;
                 }
                 level = loudness(buffer, n);
+                if (full) {   // the most she listens to: the microphone is closed and what was said is written down
+                    Thread end = new Thread(VoiceInput::stop, "llmnpc-voice-cap");
+                    end.setDaemon(true);
+                    end.start();
+                    break;
+                }
             }
         }, "llmnpc-voice-in");
         reader.setDaemon(true);
@@ -176,14 +185,17 @@ public final class VoiceInput {
             return;
         }
         status = "working";
-        Thread worker = new Thread(() -> writeDown(clip, seconds), "llmnpc-voice-out");
+        int mine = session;
+        Thread worker = new Thread(() -> writeDown(clip, seconds, mine), "llmnpc-voice-out");
         worker.setDaemon(true);
         worker.start();
     }
 
     /** Drops what is being recorded. */
     public static synchronized void cancel() {
+        session++;
         if ("listening".equals(status)) closeLine();
+        heard = "";
         status = "idle";
     }
 
@@ -291,7 +303,7 @@ public final class VoiceInput {
         }
     }
 
-    private static void writeDown(byte[] clip, double seconds) {
+    private static void writeDown(byte[] clip, double seconds, int mine) {
         double began = System.nanoTime() / 1e9;
         keep(clip);
         try {
@@ -308,6 +320,7 @@ public final class VoiceInput {
             double took = System.nanoTime() / 1e9 - began;
             Log.info("voice", String.format("%.1f s of speech (loudest %.2f) written down in %.2f s (%d characters)",
                 seconds, loudest(clip), took, text.length()));
+            if (mine != session) return;   // cancelled meanwhile (chat closed, death, another save): never sent
             if (text.isEmpty()) {
                 why = "nothing heard";
                 status = "error";
@@ -316,6 +329,7 @@ public final class VoiceInput {
             heard = text;
             status = "heard";
         } catch (Exception exc) {
+            if (mine != session) return;
             fail("could not write down what you said: " + exc.getMessage());
         }
     }
@@ -340,6 +354,21 @@ public final class VoiceInput {
         }
     }
 
+    /** Same scheme, host and port: the only case in which one key serves both addresses. */
+    static boolean sameServer(String a, String b) {
+        try {
+            URI x = URI.create(a.trim()), y = URI.create(b.trim());
+            if (x.getScheme() == null || x.getHost() == null || y.getScheme() == null || y.getHost() == null) return false;
+            return x.getScheme().equalsIgnoreCase(y.getScheme()) && x.getHost().equalsIgnoreCase(y.getHost()) && port(x) == port(y);
+        } catch (RuntimeException exc) {
+            return false;
+        }
+    }
+
+    private static int port(URI u) {
+        return u.getPort() >= 0 ? u.getPort() : "https".equalsIgnoreCase(u.getScheme()) ? 443 : 80;
+    }
+
     /** An OpenAI-style /audio/transcriptions endpoint (OpenAI, Groq, a local Whisper server). */
     static String byTranscription(byte[] wav) throws Exception {
         String url = trimSlash(speechUrl);
@@ -356,7 +385,8 @@ public final class VoiceInput {
             .timeout(Duration.ofSeconds(30))
             .header("Content-Type", "multipart/form-data; boundary=" + boundary)
             .POST(HttpRequest.BodyPublishers.ofByteArray(body.toByteArray()));
-        String useKey = speechKey.isEmpty() ? key : speechKey;
+        // The main key is sent on only to the same server: another service gets the speech key or none.
+        String useKey = speechKey.isEmpty() ? (sameServer(speechUrl, baseUrl) ? key : "") : speechKey;
         if (!useKey.isEmpty()) request.header("Authorization", "Bearer " + useKey);
         HttpResponse<String> response = http.send(request.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
         if (response.statusCode() >= 400) throw new IllegalStateException("HTTP " + response.statusCode() + " " + Py.cut(response.body(), 300));

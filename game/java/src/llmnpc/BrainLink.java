@@ -243,7 +243,9 @@ public final class BrainLink {
             Card card = null;
             if (cardFile != null && !cardFile.isBlank()) {
                 String name = cardFile.trim().endsWith(".json") ? cardFile.trim() : cardFile.trim() + ".json";
-                card = Card.load(new File(new File(llmnpc, "cards"), name));
+                // a file name in the cards folder, nothing else
+                boolean plain = !name.contains("/") && !name.contains("\\") && !name.contains("..") && !name.contains(":");
+                card = plain ? Card.load(new File(new File(llmnpc, "cards"), name)) : null;
                 // A character mod's own card can be named there too (two character mods on: the one to play).
                 if (card == null) card = shippedCard(name.substring(0, name.length() - 5).toLowerCase());
                 if (card == null) Log.warn("link", "character card " + name + " not found in " + new File(llmnpc, "cards") + " or in a character mod");
@@ -284,7 +286,10 @@ public final class BrainLink {
             brain.useWorld(() -> new File(zombie.ZomboidFileSystem.instance.getCurrentSaveDir(), "llmnpc"));
             // what she makes up about her own life stays hers in every save (Life)
             brain.story = card != null ? card.background : "";
-            brain.life = new Life(new File(new File(llmnpc, "life"), npcName + ".txt"), card != null ? card.life : null);
+            // The card's name is only a name: never a path out of the life folder.
+            String lifeName = npcName.replaceAll("[^\\p{L}\\p{N} _-]", "_").strip();
+            if (lifeName.isEmpty() || lifeName.length() > 60) lifeName = "character-" + Integer.toHexString(npcName.hashCode());
+            brain.life = new Life(new File(new File(llmnpc, "life"), lifeName + ".txt"), card != null ? card.life : null);
             current = brain;
             running = true;
             status = "running";

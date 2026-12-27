@@ -3287,7 +3287,8 @@ local function sortBox(c, npc, item)
     local best, bestScore
     for order, p in ipairs(sortPlaces(c, npc)) do
         if not (c.skip and c.skip[p.box]) and p.box ~= item:getContainer() and p.box:hasRoomFor(npc, item) then
-            local score = (p.types[full] or 0) * 1000 + (SORT_VAGUE[kind] and 0 or (p.kinds[kind] or 0) * 10)
+            -- the same thing first, however many similar things another container holds
+            local score = (p.types[full] or 0) * 1000000 + (SORT_VAGUE[kind] and 0 or (p.kinds[kind] or 0) * 10)
             if score == 0 then
                 for rank, name in ipairs(SORT_USUAL[kind] or {}) do
                     if tostring(p.box:getType()) == name then score = 5 - rank end
@@ -3443,6 +3444,13 @@ local function haulSummary(c)
     if c.sorting and noPlaceNames(c) ~= "" then
         text = text .. (text ~= "" and "; " or "") .. "left where it was, no container here holds things like it: " .. noPlaceNames(c)
     end
+    local kept = {}
+    for name in pairs(c.kept or {}) do kept[#kept + 1] = name end
+    if c.sorting and #kept > 0 then
+        table.sort(kept)
+        text = text .. (text ~= "" and "; " or "") .. "still on you, its place filled up or could not be reached: "
+            .. table.concat(kept, ", ", 1, math.min(#kept, 6)) .. (#kept > 6 and " and more" or "")
+    end
     if (c.onFloor or 0) > 0 then text = text .. "; " .. c.onFloor .. " set down on the floor there (no room left in the containers)" end
     return text
 end
@@ -3478,7 +3486,9 @@ function HaulKind.next(c, npc)
             if not p then   -- its place filled up or cannot be reached: she keeps it and says so
                 c.load[item] = nil
                 haulCarrying[item] = nil
-                c.noPlace[item:getDisplayName()] = true
+                c.skip[item] = true          -- not picked again in this job
+                c.kept = c.kept or {}
+                c.kept[item:getDisplayName()] = true
                 return HaulKind.next(c, npc)
             end
             return { o = p.box, item = item, box = p.box, place = p, task = "put", stands = boxStands(p.box), lacks = {} }

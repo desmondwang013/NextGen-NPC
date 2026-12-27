@@ -273,7 +273,7 @@ public final class Brain {
             // Her places and memory load even while she is down: a save loaded with her down left
             // "home" unknown until she was up (2026-11-15), and the bridge asked for it then.
             if (!gameStale && s.alive && !s.save.isEmpty() && anchorsDir != null) {
-                String name = s.save.replaceAll("[^A-Za-z0-9_.-]", "_");
+                String name = workingName(s.save);
                 File anchorsFile = new File(anchorsDir, name + ".json");
                 File memoryFile = new File(new File(anchorsDir.getParentFile(), "memory"), name + ".json");
                 if (!name.equals(adoptedFor)) {
@@ -1079,7 +1079,9 @@ public final class Brain {
                 java.nio.file.Files.writeString(idFile.toPath(), worldId, java.nio.charset.StandardCharsets.UTF_8);
             }
             File mem = new File(dir, "memory.json"), anc = new File(dir, "anchors.json");
-            boolean ours = mem.exists() || worldId.equals(worldOf(memoryFile));
+            // The working copies are this world's own only when they carry its id. (They counted as ours whenever
+            // the save had a memory file: a save with memory and no places then took another world's HOME.)
+            boolean ours = worldId.equals(worldOf(memoryFile));
             if (mem.exists()) {
                 memoryFile.getParentFile().mkdirs();
                 java.nio.file.Files.copy(mem.toPath(), memoryFile.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
@@ -1096,6 +1098,15 @@ public final class Brain {
         } catch (Exception exc) {
             Log.warn("memory", "could not read the save's memory: " + exc);
         }
+    }
+
+    /**
+     * The working files' name for a save. Names with other characters than these (Chinese save names...) all
+     * became the same row of underscores: such a name now carries a mark of its own.
+     */
+    static String workingName(String save) {
+        String name = save.replaceAll("[^A-Za-z0-9_.-]", "_");
+        return name.equals(save) ? name : name + "-" + Integer.toHexString(save.hashCode());
     }
 
     static String worldOf(File memoryFile) {
