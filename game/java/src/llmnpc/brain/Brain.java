@@ -483,6 +483,26 @@ public final class Brain {
         return h.parts.isEmpty() && Math.hypot(c[0] - x, c[1] - y) <= HOME_NEAR_TILES && Math.abs(h.z - z) < 1;
     }
 
+    /** For her fetching (NpcJobs.searchSquares): HOME's outer box {x1, y1, x2, y2} while she is at home, else null. */
+    public static double[] homeBox(double x, double y, double z) {
+        Anchors.Anchor h = home;
+        if (h == null || !atHome(x, y, z)) return null;
+        double x1 = h.x1, y1 = h.y1, x2 = h.x2, y2 = h.y2;
+        for (Anchors.Part p : h.parts) {
+            x1 = Math.min(x1, p.x1);
+            y1 = Math.min(y1, p.y1);
+            x2 = Math.max(x2, p.x2);
+            y2 = Math.max(y2, p.y2);
+        }
+        return new double[] {x1, y1, x2, y2};
+    }
+
+    /** That spot is part of HOME, on any floor. */
+    public static boolean inHome(double x, double y) {
+        Anchors.Anchor h = home;
+        return h != null && h.contains(x, y, null);
+    }
+
     private String lastHomeEdit = null, lastHomeZones = null;
 
     private static boolean sameParts(List<Anchors.Part> a, List<Anchors.Part> b) {

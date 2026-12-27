@@ -16,3 +16,11 @@ $dest = "$repo\game\LLMNPC\42\media\java"
 New-Item -ItemType Directory -Force $dest | Out-Null
 & "$Jdk\jar.exe" --create --file "$dest\llmnpc.jar" -C $out .
 "built $dest\llmnpc.jar"
+# Signed for ZombieBuddy (llmnpc.jar.zbs beside the jar) when this computer has a signing key and a Steam ID:
+# %USERPROFILE%\.signing\ed25519-private.der and steamid64.txt (scripts/ZbsSign.java makes the key). Without them
+# the jar is unsigned, and no old signature is left beside it (a signature of another jar blocks the mod).
+$signing = "$env:USERPROFILE\.signing"
+Remove-Item -Force "$dest\llmnpc.jar.zbs" -ErrorAction SilentlyContinue
+if ((Test-Path "$signing\ed25519-private.der") -and (Test-Path "$signing\steamid64.txt")) {
+    & "$jdk\java.exe" "$PSScriptRoot\ZbsSign.java" "$signing\ed25519-private.der" (Get-Content "$signing\steamid64.txt" -Raw).Trim() "$dest\llmnpc.jar" | Select-Object -First 1
+}

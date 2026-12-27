@@ -263,33 +263,16 @@ local FETCH_INDOOR, FETCH_OUTDOOR = 20, 30
 
 -- The nearest item that passes test in a container nearby (not one she carries), skipping taken ones.
 local function findNear(npc, test, taken)
-    local mine = npc:getCurrentSquare()
-    if not mine then return nil end
-    local inside = mine:getBuilding() ~= nil
-    local range = inside and FETCH_INDOOR or FETCH_OUTDOOR
-    local cell = getCell()
-    local best, bestGap = nil, nil
+    if not npc:getCurrentSquare() then return nil end
+    -- Where she may fetch from, nearest first (NpcJobs.fetchBoxes: her floor, the other floors of her building, all
+    -- of HOME when she is at home, and the bags lying in those containers).
     local function wanted(item) return test(item) and not taken[item] end
-    for dx = -range, range do
-        for dy = -range, range do
-            local gap = dx * dx + dy * dy
-            if gap <= range * range and (not bestGap or gap < bestGap) then
-                local sq = cell:getGridSquare(mine:getX() + dx, mine:getY() + dy, mine:getZ())
-                if sq and (not inside or sq:getBuilding() == mine:getBuilding()) then
-                    local objects = sq:getObjects()
-                    for i = 0, objects:size() - 1 do
-                        local o = objects:get(i)
-                        for c = 0, o:getContainerCount() - 1 do
-                            local box = o:getContainerByIndex(c)
-                            local item = box and box:getFirstEval(wanted) or nil
-                            if item then best, bestGap = item, gap end
-                        end
-                    end
-                end
-            end
-        end
+    local boxes = npc:fetchBoxes()
+    for b = 0, boxes:size() - 1 do
+        local item = boxes:get(b):getFirstEval(wanted)
+        if item then return item end
     end
-    return best
+    return nil
 end
 
 local function hammerTest(item) return item:hasTag(ItemTag.HAMMER) and not item:isBroken() end

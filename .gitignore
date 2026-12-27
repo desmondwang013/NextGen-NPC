@@ -12,3 +12,5 @@ private/
 logs/
 traces/
 *.local.*
+# A signature belongs to one built jar
+*.zbs

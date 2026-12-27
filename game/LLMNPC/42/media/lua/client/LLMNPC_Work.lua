@@ -75,41 +75,21 @@ end
 
 -- Up to n items passing test in the containers nearby (not hers), nearest first (as LLMNPC_Build's findNear).
 local function findNear(npc, test, n, taken)
-    local mine = npc:getCurrentSquare()
     local out = {}
-    if not mine or n <= 0 then return out end
-    local inside = mine:getBuilding() ~= nil
-    local range = inside and FETCH_INDOOR or FETCH_OUTDOOR
-    local found = {}
-    local cell = getCell()
-    for dx = -range, range do
-        for dy = -range, range do
-            local gap = dx * dx + dy * dy
-            if gap <= range * range then
-                local sq = cell:getGridSquare(mine:getX() + dx, mine:getY() + dy, mine:getZ())
-                if sq and (not inside or sq:getBuilding() == mine:getBuilding()) then
-                    local objects = sq:getObjects()
-                    for i = 0, objects:size() - 1 do
-                        local o = objects:get(i)
-                        for c = 0, o:getContainerCount() - 1 do
-                            local box = o:getContainerByIndex(c)
-                            if box then
-                                local items = box:getItems()
-                                for k = 0, items:size() - 1 do
-                                    local item = items:get(k)
-                                    if not taken[item] and test(item) then found[#found + 1] = { item = item, gap = gap } end
-                                end
-                            end
-                        end
-                    end
-                end
+    if not npc:getCurrentSquare() or n <= 0 then return out end
+    -- Where she may fetch from, nearest first (NpcJobs.fetchBoxes: her floor, the other floors of her building, all
+    -- of HOME when she is at home, and the bags lying in those containers).
+    local boxes = npc:fetchBoxes()
+    for b = 0, boxes:size() - 1 do
+        local items = boxes:get(b):getItems()
+        for k = 0, items:size() - 1 do
+            local item = items:get(k)
+            if #out < n and not taken[item] and test(item) then
+                out[#out + 1] = item
+                taken[item] = true
             end
         end
-    end
-    table.sort(found, function(a, b) return a.gap < b.gap end)
-    for i = 1, math.min(n, #found) do
-        out[#out + 1] = found[i].item
-        taken[found[i].item] = true
+        if #out >= n then break end
     end
     return out
 end
@@ -3262,6 +3242,64 @@ local function mayPutAway(npc, item, what)
     return npc:haulWants(item, what)
 end
 
+-- Sorting (players asked for it, 2026-12-26): a haul "to sort" puts each thing where its kind is kept. The place
+-- for a thing, of the containers she may use (NpcBody.storeBoxes: her building on every floor, all of HOME when she
+-- is at home): the one that already holds the most of the very same thing; else the most of its kind; else the
+-- usual furniture for that kind. Never back where it came from, never a stove or a bin.
+local SORT_NEVER = { stove = true, microwave = true, campfire = true, barbecue = true, fireplace = true, woodstove = true,
+    bin = true, toaster = true, clothingwasher = true, clothingdryer = true, clothingdryerbasic = true }
+local SORT_VAGUE = { other = true, junk = true, ["rotten food"] = true, ["tainted drink"] = true }
+local SORT_USUAL = { food = { "fridge", "freezer", "counter", "overhead" }, drink = { "fridge", "counter", "overhead" },
+    clothing = { "wardrobe", "dresser" }, reading = { "shelves", "desk" }, medical = { "medicine" } }
+
+local function sortPlaces(c, npc)
+    if c.places then return c.places end
+    local boxes, list = npc:storeBoxes(), {}
+    for i = 0, boxes:size() - 1 do
+        local box = boxes:get(i)
+        local parent = box:getParent()
+        if parent and parent:getSquare() and not instanceof(parent, "IsoDeadBody") and not SORT_NEVER[tostring(box:getType())]
+                and not c.sortFrom[box] then
+            local kinds, types = {}, {}
+            local items = box:getItems()
+            for k = 0, items:size() - 1 do
+                local it = items:get(k)
+                local kind, full = tostring(npc:itemKind(it)), it:getFullType()
+                kinds[kind] = (kinds[kind] or 0) + 1
+                types[full] = (types[full] or 0) + 1
+            end
+            list[#list + 1] = { box = box, kinds = kinds, types = types }
+        end
+    end
+    c.places = list
+    return list
+end
+
+local function noPlaceNames(c)
+    local out = {}
+    for name in pairs(c.noPlace or {}) do out[#out + 1] = name end
+    table.sort(out)
+    return table.concat(out, ", ", 1, math.min(#out, 6)) .. (#out > 6 and " and more" or "")
+end
+
+local function sortBox(c, npc, item)
+    local kind, full = tostring(npc:itemKind(item)), item:getFullType()
+    local best, bestScore
+    for order, p in ipairs(sortPlaces(c, npc)) do
+        if not (c.skip and c.skip[p.box]) and p.box ~= item:getContainer() and p.box:hasRoomFor(npc, item) then
+            local score = (p.types[full] or 0) * 1000 + (SORT_VAGUE[kind] and 0 or (p.kinds[kind] or 0) * 10)
+            if score == 0 then
+                for rank, name in ipairs(SORT_USUAL[kind] or {}) do
+                    if tostring(p.box:getType()) == name then score = 5 - rank end
+                end
+            end
+            -- nearest first among equals: the list is in that order
+            if score > 0 and (not bestScore or score > bestScore) then best, bestScore = p, score end
+        end
+    end
+    return best
+end
+
 HaulKind = { noun = "things" }
 
 function HaulKind.start(c, npc)
@@ -3276,15 +3314,27 @@ function HaulKind.start(c, npc)
         if npc:getInventory():containsRecursive(item) and npc:haulWants(item, what) then c.load[item] = true
         elseif not npc:getInventory():containsRecursive(item) then haulCarrying[item] = nil end
     end
+    c.sorting = to == "sort"
+    c.sortFrom, c.noPlace = {}, {}
+    if c.sorting and from ~= "" and from ~= "me" and not haulSpot(from) then
+        local own = npc:haulContainers(from)
+        for i = 0, own:size() - 1 do c.sortFrom[own:get(i)] = true end
+    end
     c.mine = from == "me"
     if c.mine then
         local n = 0
         for _, item in ipairs(itemsOf(npc, function(i) return mayPutAway(npc, i, what) end)) do
-            if n < c.limit then
+            -- Sorting her own things: the journal she writes in stays with her (2026-12-27: it went into a drawer).
+            if c.sorting and instanceof(item, "Literature") and item:canBeWrite() and item:isCustomName() then
+                n = n + 0
+            elseif c.sorting and not sortBox(c, npc, item) then
+                c.noPlace[item:getDisplayName()] = true
+            elseif n < c.limit then
                 c.load[item] = true
                 n = n + 1
             end
         end
+        if n == 0 and c.sorting and noPlaceNames(c) ~= "" then return "nothing you carry has a place to go here: no container here holds things like " .. noPlaceNames(c) end
         if n == 0 then return "you carry nothing " .. (what ~= "" and ("like that (" .. what .. ") ") or "") .. "you could put away" end
     end
     c.fromSpot = from == "" and npc:getCurrentSquare() or haulSpot(from)
@@ -3319,6 +3369,7 @@ function HaulKind.start(c, npc)
         c.fromGround = from:sub(1, 1) == "i"
         if c.fromBoxes:size() == 0 and not c.fromGround then return "you cannot find the place to take them from" end
     end
+    if c.sorting then return nil end
     c.toSpot = haulSpot(to)
     if not c.toSpot then
         c.toBoxes = npc:haulContainers(to)
@@ -3341,6 +3392,10 @@ local function nextToTake(c, npc)
     local function ok(item)
         if not item or c.skip[item] or c.load[item] or c.moved[item] then return false end
         if not npc:haulWants(item, c.what) then return false end
+        if c.sorting and not sortBox(c, npc, item) then
+            c.noPlace[item:getDisplayName()] = true
+            return false
+        end
         if not fitsHer(npc, item) then
             tooMuch = item:getUnequippedWeight() > npc:getMaxWeight() and "heavy" or (tooMuch or "full")
             return false
@@ -3384,6 +3439,10 @@ local function haulSummary(c)
     local parts = {}
     for _, n in ipairs(order) do parts[#parts + 1] = count[n] == 1 and n or (n .. " x" .. count[n]) end
     local text = #parts > 0 and ("moved " .. table.concat(parts, ", ", 1, math.min(#parts, 8)) .. (#parts > 8 and ", and more" or "")) or ""
+    if c.sorting and text ~= "" then text = "put away " .. text:sub(7) .. ", each where things like it are kept" end
+    if c.sorting and noPlaceNames(c) ~= "" then
+        text = text .. (text ~= "" and "; " or "") .. "left where it was, no container here holds things like it: " .. noPlaceNames(c)
+    end
     if (c.onFloor or 0) > 0 then text = text .. "; " .. c.onFloor .. " set down on the floor there (no room left in the containers)" end
     return text
 end
@@ -3414,6 +3473,16 @@ function HaulKind.next(c, npc)
         -- Where it goes cannot be reached (a container that cannot is skipped below, this is the place itself): she
         -- says so. Without this she picked the same thing again for ever (2026-12-26).
         if c.skip[item] then return nil, "you cannot get to where it should go; you still carry it" end
+        if c.sorting then
+            local p = sortBox(c, npc, item)
+            if not p then   -- its place filled up or cannot be reached: she keeps it and says so
+                c.load[item] = nil
+                haulCarrying[item] = nil
+                c.noPlace[item:getDisplayName()] = true
+                return HaulKind.next(c, npc)
+            end
+            return { o = p.box, item = item, box = p.box, place = p, task = "put", stands = boxStands(p.box), lacks = {} }
+        end
         if c.toSpot then
             return { o = item, item = item, task = "drop", sq = c.toSpot, stands = squareStands(c.toSpot), lacks = {} }
         end
@@ -3456,6 +3525,7 @@ function HaulKind.next(c, npc)
     if c.done == 0 then
         if tooMuch == "heavy" then return nil, "it is too heavy for you to carry" end
         if tooMuch then return nil, full end
+        if c.sorting and noPlaceNames(c) ~= "" then return nil, "nothing there has a place to go: no container here holds things like " .. noPlaceNames(c) end
         return nil, "there is nothing " .. (c.what ~= "" and ("like that (" .. c.what .. ") ") or "") .. "there to take"
     end
     if tooMuch == "heavy" and c.done < c.limit then return nil, "the rest is too heavy for you to carry" end
@@ -3507,6 +3577,11 @@ function HaulKind.check(c, npc, u)
     else
         ok = not npc:getInventory():containsRecursive(u.item)
         if ok and u.full then c.onFloor = (c.onFloor or 0) + 1 end
+    end
+    if ok and u.place then   -- sorting: like draws like, so the next of its kind goes there too
+        local kind, full = tostring(npc:itemKind(u.item)), u.item:getFullType()
+        u.place.kinds[kind] = (u.place.kinds[kind] or 0) + 1
+        u.place.types[full] = (u.place.types[full] or 0) + 1
     end
     if ok then
         c.load[u.item] = nil

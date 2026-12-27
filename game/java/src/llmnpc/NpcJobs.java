@@ -641,6 +641,94 @@ final class NpcJobs {
         return w;
     }
 
+    // Where she looks for what a job lacks (a player, 2026-12-26: with a home marked she still had to be shown where
+    // the mop was): her floor as before, then the other floors of her building, and at home all of HOME on every
+    // floor. A floor up or down counts as this many tiles further, so what is on her floor comes first.
+    static final int FETCH_FLOORS = 3;
+    static final double FETCH_FLOOR_GAP = 12;
+    static final int FETCH_HOME_TILES = 60;
+
+    /** The squares she looks for things on, each with how far it is: {IsoGridSquare, Double}. */
+    private List<Object[]> searchSquares() {
+        List<Object[]> out = new ArrayList<>();
+        IsoGridSquare mine = her.getCurrentSquare();
+        if (mine == null) return out;
+        java.util.Set<IsoGridSquare> seen = new java.util.HashSet<>();
+        boolean inside = mine.getBuilding() != null;
+        int range = inside ? FETCH_INDOOR_TILES : FETCH_OUTDOOR_TILES;
+        for (int dz = -(inside ? FETCH_FLOORS : 0); dz <= (inside ? FETCH_FLOORS : 0); dz++) {
+            for (int dx = -range; dx <= range; dx++) {
+                for (int dy = -range; dy <= range; dy++) {
+                    if (dx * dx + dy * dy > range * range) continue;
+                    IsoGridSquare sq = her.getCell().getGridSquare(mine.getX() + dx, mine.getY() + dy, mine.getZ() + dz);
+                    if (sq == null || (inside && sq.getBuilding() != mine.getBuilding())) continue;
+                    if (seen.add(sq)) out.add(new Object[] {sq, Math.hypot(dx, dy) + FETCH_FLOOR_GAP * Math.abs(dz)});
+                }
+            }
+        }
+        double[] home = llmnpc.brain.Brain.homeBox(her.getX(), her.getY(), her.getZ());
+        if (home != null) {
+            int x1 = (int) Math.max(Math.floor(home[0]), mine.getX() - FETCH_HOME_TILES), x2 = (int) Math.min(Math.ceil(home[2]), mine.getX() + FETCH_HOME_TILES);
+            int y1 = (int) Math.max(Math.floor(home[1]), mine.getY() - FETCH_HOME_TILES), y2 = (int) Math.min(Math.ceil(home[3]), mine.getY() + FETCH_HOME_TILES);
+            for (int dz = -FETCH_FLOORS; dz <= FETCH_FLOORS; dz++) {
+                for (int x = x1; x < x2; x++) {
+                    for (int y = y1; y < y2; y++) {
+                        if (!llmnpc.brain.Brain.inHome(x + 0.5, y + 0.5)) continue;
+                        IsoGridSquare sq = her.getCell().getGridSquare(x, y, mine.getZ() + dz);
+                        if (sq != null && seen.add(sq)) {
+                            out.add(new Object[] {sq, Math.hypot(x - mine.getX(), y - mine.getY()) + FETCH_FLOOR_GAP * Math.abs(dz)});
+                        }
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
+    /** One container of a thing she may fetch from, and the bags lying in it (and the bags in those). */
+    private void addBox(List<Object[]> boxes, IsoObject o, ItemContainer box, double gap, java.util.Set<ItemContainer> reached, int depth) {
+        if (box == null || reached.contains(box) || fetchSkip.contains(box)) return;
+        if (!box.isEmpty()) boxes.add(new Object[] {o, box, gap});
+        if (depth >= 2) return;
+        for (InventoryItem item : box.getItems()) {
+            if (item instanceof zombie.inventory.types.InventoryContainer bag && bag.getInventory() != null && !bag.getInventory().isEmpty()) {
+                addBox(boxes, o, bag.getInventory(), gap + 0.05, reached, depth + 1);
+            }
+        }
+    }
+
+    /** The containers she may fetch from, nearest first, for the Lua jobs' own search (LLMNPC_Work findNear).
+     *  all: for putting things away (sorting), the empty ones too, and no bags. */
+    ArrayList<ItemContainer> fetchBoxes(boolean all) {
+        List<Object[]> boxes = new ArrayList<>();
+        java.util.Set<ItemContainer> none = new java.util.HashSet<>();
+        for (Object[] at : searchSquares()) {
+            IsoGridSquare sq = (IsoGridSquare) at[0];
+            for (int i = 0; i < sq.getObjects().size(); i++) {
+                IsoObject o = sq.getObjects().get(i);
+                if (o instanceof zombie.iso.objects.IsoThumpable th && th.isLockedToCharacter(her)) continue;
+                for (int c = 0; c < o.getContainerCount(); c++) {
+                    if (all && o.getContainerByIndex(c) != null) boxes.add(new Object[] {o, o.getContainerByIndex(c), at[1]});
+                    else if (!all) addBox(boxes, o, o.getContainerByIndex(c), (Double) at[1], none, 0);
+                }
+            }
+        }
+        boxes.sort((a, b) -> Double.compare((Double) a[2], (Double) b[2]));
+        ArrayList<ItemContainer> out = new ArrayList<>();
+        for (Object[] b : boxes) out.add((ItemContainer) b[1]);
+        return out;
+    }
+
+    /** The thing in the world a container belongs to: its own, or the one the bag it is lies in. */
+    private static IsoObject worldParent(ItemContainer c) {
+        for (int i = 0; c != null && i < 4; i++) {
+            if (c.getParent() != null) return c.getParent();
+            InventoryItem bag = c.getContainingItem();
+            c = bag == null ? null : bag.getContainer();
+        }
+        return null;
+    }
+
     /**
      * Where the wanted things are, nearest container first: {IsoObject, ItemContainer, List of items}, only
      * when the containers nearby (inside: her building within FETCH_INDOOR_TILES; outside: any within
@@ -657,35 +745,26 @@ final class NpcJobs {
         ArrayList<InventoryItem> reachable = new ArrayList<>();
         CraftRecipeManager.getAllItemsFromContainers(have, reachable);
         inReach.addAll(reachable);
-        boolean inside = mine.getBuilding() != null;
-        int range = inside ? FETCH_INDOOR_TILES : FETCH_OUTDOOR_TILES;
-        for (int dx = -range; dx <= range; dx++) {
-            for (int dy = -range; dy <= range; dy++) {
-                if (dx * dx + dy * dy > range * range) continue;
-                IsoGridSquare sq = her.getCell().getGridSquare(mine.getX() + dx, mine.getY() + dy, mine.getZ());
-                if (sq == null || (inside && sq.getBuilding() != mine.getBuilding())) continue;
-                for (int i = 0; i < sq.getObjects().size(); i++) {
-                    IsoObject o = sq.getObjects().get(i);
-                    if (o instanceof zombie.iso.objects.IsoThumpable th && th.isLockedToCharacter(her)) continue;
-                    for (int c = 0; c < o.getContainerCount(); c++) {
-                        ItemContainer box = o.getContainerByIndex(c);
-                        if (box == null || box.isEmpty() || reached.contains(box) || fetchSkip.contains(box)) continue;
-                        boxes.add(new Object[] {o, box, Math.hypot(dx, dy)});
-                    }
-                }
-                ItemContainer floor = null;
-                IsoObject first = null;
-                for (int i = 0; i < sq.getWorldObjects().size(); i++) {
-                    var thing = sq.getWorldObjects().get(i);
-                    if (thing == null || thing.getItem() == null || inReach.contains(thing.getItem())) continue;
-                    if (floor == null) {
-                        floor = new ItemContainer("floor", sq, null);
-                        first = thing;
-                    }
-                    floor.getItems().add(thing.getItem());
-                }
-                if (floor != null) boxes.add(new Object[] {first, floor, Math.hypot(dx, dy)});
+        for (Object[] at : searchSquares()) {
+            IsoGridSquare sq = (IsoGridSquare) at[0];
+            double gap = (Double) at[1];
+            for (int i = 0; i < sq.getObjects().size(); i++) {
+                IsoObject o = sq.getObjects().get(i);
+                if (o instanceof zombie.iso.objects.IsoThumpable th && th.isLockedToCharacter(her)) continue;
+                for (int c = 0; c < o.getContainerCount(); c++) addBox(boxes, o, o.getContainerByIndex(c), gap, reached, 0);
             }
+            ItemContainer floor = null;
+            IsoObject first = null;
+            for (int i = 0; i < sq.getWorldObjects().size(); i++) {
+                var thing = sq.getWorldObjects().get(i);
+                if (thing == null || thing.getItem() == null || inReach.contains(thing.getItem())) continue;
+                if (floor == null) {
+                    floor = new ItemContainer("floor", sq, null);
+                    first = thing;
+                }
+                floor.getItems().add(thing.getItem());
+            }
+            if (floor != null) boxes.add(new Object[] {first, floor, gap});
         }
         boxes.sort((a, b) -> Double.compare((Double) a[2], (Double) b[2]));
         List<Integer> still = new ArrayList<>(w.still);
@@ -873,11 +952,12 @@ final class NpcJobs {
         for (InventoryItem item : extra) {
             if (item == null || planned.contains(item) || her.getInventory().containsRecursive(item)) continue;
             ItemContainer from = item.getContainer();
-            if (from == null || from.getParent() == null) continue;
+            IsoObject fromThing = worldParent(from);
+            if (from == null || fromThing == null) continue;
             Object[] entry = null;
             for (Object[] e : fetchPlan) if (e[1] == from) entry = e;
             if (entry == null) {
-                entry = new Object[] {from.getParent(), from, new ArrayList<InventoryItem>()};
+                entry = new Object[] {fromThing, from, new ArrayList<InventoryItem>()};
                 fetchPlan.add(entry);
             }
             asItems(entry[2]).add(item);
@@ -1024,7 +1104,7 @@ final class NpcJobs {
         IsoGridSquare spot = fetchBox == null ? null : fetchBox.getSquare();
         IsoGridSquare mine = her.getCurrentSquare();
         if (spot == null || mine == null) return false;
-        return Math.hypot(spot.getX() + 0.5 - her.getX(), spot.getY() + 0.5 - her.getY()) <= REACH_TILES
+        return spot.getZ() == mine.getZ() && Math.hypot(spot.getX() + 0.5 - her.getX(), spot.getY() + 0.5 - her.getY()) <= REACH_TILES
             && (spot == mine || !mine.isBlockedTo(spot));
     }
 

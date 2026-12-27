@@ -890,6 +890,22 @@ public class NpcBody extends IsoPlayer {
         jobs.fetchFor(recipe, extra == null ? new java.util.ArrayList<>() : extra, spot);
     }
 
+    /** The containers she may fetch from, nearest first (her floor, her building's other floors, all of HOME when she
+     * is at home; the bags in them too): the Lua jobs look for what they lack in these. */
+    public java.util.ArrayList<zombie.inventory.ItemContainer> fetchBoxes() {
+        return jobs.fetchBoxes(false);
+    }
+
+    /** Where things can be put away (sorting, LLMNPC_Work): the same places, the empty containers too, no bags. */
+    public java.util.ArrayList<zombie.inventory.ItemContainer> storeBoxes() {
+        return jobs.fetchBoxes(true);
+    }
+
+    /** The kind she files an item under ("food", "medical", "tool"...), as her search does. */
+    public String itemKind(InventoryItem item) {
+        return item == null ? "other" : NpcHands.kindOf(item);
+    }
+
     public String fetchPhase() {
         return jobs.fetchPhase();
     }

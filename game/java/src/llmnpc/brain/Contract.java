@@ -429,7 +429,10 @@ public final class Contract {
             w = Py.cut(Py.strip(w), 80).replace(":", " ").replace("|", " ");
             Object to = params.get("to");
             if (!(to instanceof String toS) || Py.strip(toS).isEmpty()) return new Object[]{null, "haul: needs \"to\", where to take it"};
-            String why = handles.whyNot(Py.strip(toS), HAUL_TO);
+            // "SORT": each thing to where its kind is kept (a sorting job, asked for by players, 2026-12-26).
+            boolean sort = Py.strip(toS).equalsIgnoreCase("SORT");
+            if (sort) toS = "SORT";
+            String why = sort ? null : handles.whyNot(Py.strip(toS), HAUL_TO);
             if (why != null && !why.isEmpty()) return new Object[]{null, "haul: to: " + why};
             params = new LinkedHashMap<>();
             if (!w.isEmpty() && !w.startsWith("<")) params.put("what", w);
