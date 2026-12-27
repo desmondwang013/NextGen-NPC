@@ -27,6 +27,8 @@ foreach ($item in $items) {
     # Steam leaves empty folders out of an upload, and Build 42 wants a common folder beside 42.
     Set-Content -Path "$mod\common\readme.txt" -Value 'Nothing here: this mod has only Build 42 files.' -Encoding ascii
     Copy-Item -Recurse -Force "$repo\game\$($item.Mod)\42" "$mod\42"
+    # ChangeLog.txt in common: the Mod Alert System mod shows its newest entry in the main menu.
+    if (Test-Path "$repo\game\$($item.Mod)\common") { Copy-Item -Recurse -Force "$repo\game\$($item.Mod)\common\*" "$mod\common" }
     $info = "$mod\42\mod.info"
     $text = (Get-Content $info) | ForEach-Object { ($_ -replace ' \(private test\)', '') -replace ' Private test build\. Not for upload\.', '' }
     Set-Content -Path $info -Value $text -Encoding ascii
