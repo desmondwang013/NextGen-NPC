@@ -36,9 +36,9 @@ foreach ($item in $items) {
     Add-Content -Path $info -Value 'poster=poster.png' -Encoding ascii
     # An id the game wrote after an earlier upload is kept, so the same item is updated.
     $kept = if (Test-Path "$root\workshop.txt") { Get-Content "$root\workshop.txt" | Where-Object { $_ -match '^id=' } } else { $null }
-    $lines = Get-Content "$from\workshop.txt"
+    $lines = Get-Content "$from\workshop.txt" -Encoding UTF8   # the description holds Chinese text
     if ($kept -and -not ($lines | Where-Object { $_ -match '^id=' })) { $lines = @($lines[0]) + $kept + $lines[1..($lines.Length - 1)] }
-    Set-Content -Path "$root\workshop.txt" -Value $lines -Encoding ascii
+    [IO.File]::WriteAllLines("$root\workshop.txt", [string[]]$lines, (New-Object Text.UTF8Encoding $false))
     $size = [math]::Round(((Get-ChildItem -Recurse -File $root | Measure-Object Length -Sum).Sum / 1MB), 1)
     "$($item.Folder): $size MB at $root"
 }
