@@ -2688,7 +2688,127 @@ public class NpcBody extends IsoPlayer {
 
     /** True while she is attacking, on orders or in her own defence. */
     public boolean inFight() {
-        return fighting || defending;
+        return fighting || defending || foeFight;
+    }
+
+    // ---------------------------------------------------------------- hostile people (2026-12-27)
+    // Other mods put living people in the world, some of them out to kill him (reported with Last Ones Standing
+    // 1993: she watched raiders beat him to death). The Lua side (LLMNPC_Hostiles) asks those mods who is hostile and
+    // names the nearest one here. She goes for that one with what she holds: a loaded gun from its range, else up
+    // close. The dead right on her still come first, and so does running for her life.
+
+    private volatile IsoPlayer foe;
+    private boolean foeFight;
+    private float foeAimSeconds;
+    private float foeRepathIn;
+    private static final float FOE_TILES = 25.0f;
+    private static final float FOE_AIM_SECONDS = 0.8f;
+    private static final float FOE_RUN_TILES = 3.0f;
+    private static final float FOE_POOR_CHANCE = 25.0f;      // the game's own chance for the shot, 0 to 100
+    private static final float FOE_POOR_WAIT_SECONDS = 2.5f; // a poor shot is held this long at most
+    private static final float FOE_CLOSE_TILES = 4.0f;       // this close she shoots whatever the chance
+
+    /** The hostile person she should take on, or null for none. */
+    public void setFoe(IsoPlayer person) {
+        foe = person == this ? null : person;
+    }
+
+    /**
+     * The living people within this many tiles of him or of her, other than the two of them: the Lua side sorts
+     * friend from foe. (The cell's list of everything that moves cannot be read from Lua.)
+     */
+    public ArrayList<IsoPlayer> peopleNear(float tiles) {
+        ArrayList<IsoPlayer> people = new ArrayList<>();
+        IsoPlayer him = IsoPlayer.getInstance();
+        for (IsoMovingObject thing : getCell().getObjectList()) {
+            if (thing instanceof IsoPlayer person && person != this && person != him && !person.isDead()
+                    && !(person instanceof zombie.characters.animals.IsoAnimal)
+                    && (DistTo(person) <= tiles || (him != null && him.DistTo(person) <= tiles))) {
+                people.add(person);
+            }
+        }
+        return people;
+    }
+
+    /** True while she is fighting a hostile person. */
+    public boolean fightingFoe() {
+        return foeFight;
+    }
+
+    private boolean foeToFight() {
+        IsoPlayer person = foe;
+        if (person == null || person.isDead() || person.getCurrentSquare() == null || person.getVehicle() != null
+                || shutIn || holdBack || fleeing || treating || ride.seated() || !sameFloor(person)
+                || DistTo(person) > FOE_TILES) {
+            return false;
+        }
+        return nearestZombie(DEFEND_TRIGGER_TILES) == null;
+    }
+
+    private void endFoe() {
+        foeFight = false;
+        foeAimSeconds = 0;
+        vars.aiming = aimRaised = false;
+        System.out.println("[LLMNPC] foe: over");
+        resumeOrder();
+    }
+
+    private void steerFoe() {
+        IsoPlayer person = foe;
+        float gap = DistTo(person);
+        if (!foeFight) {
+            foeFight = true;
+            foeAimSeconds = 0;
+            foeRepathIn = 0;
+            resumeResult = lastResult;
+            System.out.println(String.format(java.util.Locale.ROOT, "[LLMNPC] foe: a hostile person %.1f tiles off, gun=%s",
+                gap, loadedGun() != null));
+        }
+        lookTarget = person;
+        float dx = person.getX() - getX();
+        float dy = person.getY() - getY();
+        boolean busy = isAttackStarted() || isPerformingAttackAnimation() || isCurrentState(SwipeStatePlayer.instance())
+            || isCurrentState(PlayerHitReactionState.instance());
+        boolean shot = loadedGun() != null && gap > GUN_SHOVE_REACH_TILES && gap <= shootRange() && CanSee(person);
+        if (shot || gap <= reach()) {
+            if (walking) {
+                stopPath("fighting");
+            }
+            if (isSitOnGround()) {
+                setSitOnGround(false);
+            }
+            vars.aiming = aimRaised = shot;
+            if (dx != 0.0f || dy != 0.0f) {
+                setForwardDirection(dx, dy);
+                facingAsked = getDirectionAngle();
+            }
+            if (busy) {
+                foeAimSeconds = 0;
+                return;
+            }
+            if (shot && (foeAimSeconds += frameSeconds()) < FOE_AIM_SECONDS) {
+                return;
+            }
+            // Measured 2026-12-27: firing as soon as the aim was up she spent twelve rounds at chances of 5 to 40.
+            float chance = shot ? hitChance(person) : -1.0f;
+            if (shot && chance >= 0 && chance < FOE_POOR_CHANCE && gap > FOE_CLOSE_TILES
+                    && foeAimSeconds < FOE_POOR_WAIT_SECONDS) {
+                return;
+            }
+            foeAimSeconds = 0;
+            setDoShove(!shot && gunInHands() != null);
+            AttemptAttack(0.0f);
+            vars.initiateAttack = isInitiateAttack();
+            return;
+        }
+        vars.aiming = aimRaised = false;
+        if (!walking || (foeRepathIn -= frameSeconds()) <= 0) {
+            foeRepathIn = FIGHT_REPATH_SECONDS;
+            startPath();
+            lastResult = "fighting";
+            getPathFindBehavior2().pathToLocationF(person.getX(), person.getY(), person.getZ());
+        }
+        vars.running = gap > FOE_RUN_TILES;
     }
 
     // ---------------------------------------------------------------- the start (2026-11-28)
@@ -8307,8 +8427,12 @@ public class NpcBody extends IsoPlayer {
             windowFollow = false;
             stopPath("following");
         }
-        fightBranch = reloading ? "reload" : racking ? "rack" : fleeing ? "flee" : inFight() ? "fight?" : treating ? "treat"
-            : care.busy() ? "care" : "follow";
+        boolean foeNow = !reloading && !racking && foeToFight();
+        if (foeFight && !foeNow) {
+            endFoe();
+        }
+        fightBranch = reloading ? "reload" : racking ? "rack" : fleeing ? "flee" : foeNow ? "foe" : inFight() ? "fight?"
+            : treating ? "treat" : care.busy() ? "care" : "follow";
         NpcJobs.warmMeaning();
         if (reloading) {
             steerReload(gun);
@@ -8316,6 +8440,8 @@ public class NpcBody extends IsoPlayer {
             steerRack(gun);
         } else if (fleeing) {
             steerFlee();
+        } else if (foeNow) {
+            steerFoe();
         } else if (inFight()) {
             steerFight();
             traceFight();

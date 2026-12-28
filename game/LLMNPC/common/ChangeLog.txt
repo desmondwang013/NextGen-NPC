@@ -21,3 +21,7 @@ First release.
 - Fixed: "Show advanced settings" followed by Accept switched off the tick boxes of every mod. If you lost settings this way, please tick them again.
 - Fixed: in long sessions she could stop answering for a minute or two.
 [ ------ ]
+
+[ 12/27/26 #5 ]
+- Updated: Amy fights hostile survivors from Last Ones Standing 1993. Neutral and friendly survivors are left alone.
+[ ------ ]
