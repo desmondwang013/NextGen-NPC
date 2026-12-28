@@ -56,6 +56,8 @@
 </ol>
 <h3>With LM Studio</h3>
 <p>The same idea: load a model with its context length set to 32,000, start LM Studio's local server, and use the endpoint <code>http://localhost:1234/v1</code> with the model name the server lists. I haven't tested LM Studio myself.</p>
+<h3>With llama.cpp</h3>
+<p>Start the server with one slot and enough context, for example <code>-c 32768 -np 1</code>. With several slots her requests (about 18,000 tokens each) push each other out of the cache. If a model refuses the Minimal reasoning effort, choose Low or None. This comes from a player's report; I haven't tested llama.cpp myself.</p>
 <blockquote>Voice input needs a separate speech service with a local model. Typing always works.</blockquote>
 <h2>Part 4. Meet her and talk</h2>
 <ol>
@@ -75,6 +77,7 @@
 <table><tr><th>What you see</th><th>What to do</th></tr>
 <tr><td>No approval window, no call for help</td><td>ZombieBuddy isn't installed into the game's start. Redo Part 1, step 2.</td></tr>
 <tr><td>The mod's Allow box was not ticked</td><td>Hold Shift while the game loads to bring the window back, then tick Allow.</td></tr>
+<tr><td>ZombieBuddy shows the mod as "unsigned"</td><td>That is expected: the mod is not signed. Tick Allow as in step 1.</td></tr>
 <tr><td>"can't start", asking for an API key</td><td>Paste your key under Options &gt; Mods &gt; NextGen NPC, press Accept, and load the save again.</td></tr>
 <tr><td>She never answers (online)</td><td>Check the key, the credit on your account, and that Endpoint and Model match the same service.</td></tr>
 <tr><td>She never answers (local)</td><td>The context length is almost always the cause. Set it to 32,000 and restart the model server.</td></tr>

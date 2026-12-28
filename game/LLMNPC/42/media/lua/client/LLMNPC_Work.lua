@@ -1932,6 +1932,20 @@ function DV.dogsNear(c)
     return out
 end
 
+-- The dog mod's extra health rows that name something wrong (2026-12-28). A row it marks good is no trouble (the
+-- cover a dewormer dose leaves for days), and the hours left in brackets are dropped: with them a well dog read as
+-- hurt, and each passing hour as a new hurt.
+local function vetRows(info)
+    local out = {}
+    for _, row in ipairs(info and info.extras or {}) do
+        if row.text and row.text ~= "" and not row.good then
+            local text = tostring(row.text):gsub("%s*%b()%s*$", "")
+            out[#out + 1] = text
+        end
+    end
+    return out
+end
+
 -- What is wrong with the dog, in the mod's own words ("Open cut (front paw): bleeding; dress it"), or nil when well.
 function DV.describe(dog, npc)
     if not DV.enabled() or not CompanionDogs.vetInfo then return nil end
@@ -1944,9 +1958,7 @@ function DV.describe(dog, npc)
         if info.todo then t = t .. "; what helps: " .. info.todo end
         parts[#parts + 1] = t
     end
-    for _, row in ipairs(info.extras or {}) do
-        if row.text and row.text ~= "" then parts[#parts + 1] = row.text end
-    end
+    for _, text in ipairs(vetRows(info)) do parts[#parts + 1] = text end
     if #parts == 0 then return nil end
     return table.concat(parts, "; ")
 end
@@ -1957,7 +1969,7 @@ function DV.needsCare(dog, npc)
     if not text then return nil end
     local d = CompanionDogs.data(dog)
     local ok, info = pcall(CompanionDogs.vetInfo, dog, npc)
-    local extras = ok and info and info.extras and #info.extras or 0
+    local extras = ok and #vetRows(info) or 0
     if d.vetKind == "cut" and (d.vetDress or 0) >= 1 and (d.vetStage or 0) == 0 and d.vetBroken == nil and extras == 0 then
         return nil
     end
@@ -1974,9 +1986,7 @@ function DV.problems(dog, npc)
     if d.vetBroken ~= nil then out[#out + 1] = "fracture" end
     if (d.vetStage or 0) >= 1 then out[#out + 1] = "infected" end
     local ok, info = pcall(CompanionDogs.vetInfo, dog, npc)
-    for _, row in ipairs(ok and info and info.extras or {}) do
-        if row.text and row.text ~= "" then out[#out + 1] = row.text end
-    end
+    for _, text in ipairs(ok and vetRows(info) or {}) do out[#out + 1] = text end
     return out
 end
 

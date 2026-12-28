@@ -2,6 +2,13 @@
 
 What changed in each Workshop update, with the exact fix. The Workshop change notes say the same in fewer words.
 
+## 2026-12-28, update 7
+- Fixed: she could not follow through a window the player had smashed when the map marks that window permanently locked (issue #3). `NpcBody.nextWindow` and `tryWindowShortcut` skipped such a window before looking at whether it is open or smashed; they now skip it only while it is still shut.
+- Fixed: pump shotguns. After each shot the game queues its own rack action (`ISReloadWeaponAction.OnPlayerAttackFinished`) for whoever fired, and her body racks for itself, so she racked twice: the second rack threw a live shell out (two shells a shot). Under Gunworks (Guns of Marz) the game's action also left the gun marked `gunworksBoltOpen`, and every later pull of the trigger was a dry one. `LLMNPC_Guns.lua` now keeps the game's action away from her, tells a gun mod when her rack or reload is over (`racked` hook), and clears a mark left on a gun she holds.
+- Fixed: she kept wanting to treat a healthy Companion Dog. The dog mod's health rows include ones it marks good (the cover a dewormer dose leaves) and carry the hours left in brackets, so a well dog read as hurt and each hour as a new hurt. `LLMNPC_DogVet` now leaves both out.
+- Updated: Spanish menus and scripted lines (the game's ES, AR, ES_CL and ES_MX languages share one text). She answers in Spanish from the first line when the game is in Spanish.
+- Updated: setup guide: llama.cpp notes from a player's report, and what "unsigned" in ZombieBuddy's window means.
+
 ## 2026-12-27, update 6
 - Updated: Amy fights hostile survivors from Last Ones Standing 1993 (raiders, and people or groups that turned on the player). Her fight knew only zombies, so she stood by while they attacked the player. New `LLMNPC_Hostiles.lua` holds one entry per supported mod: whether the mod is loaded, and whether a person is hostile to the player (here `LastOnesStanding.IsHostileNPC`). The nearest hostile person within 25 tiles of him or her is named to her body (`NpcBody.setFoe`), which goes for that person with a loaded gun from range, else up close (`steerFoe`). Zombies right on her and running for her life still come first. That mod wounds by bullet only for the player's own shots, so her shots that land go through its `PlayerBulletHit`. Neutral and friendly survivors are left alone.
 

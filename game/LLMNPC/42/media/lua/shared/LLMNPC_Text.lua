@@ -11,7 +11,7 @@ LLMNPC_Text = LLMNPC_Text or {}
 local PREFIX = "UI_LLMNPC_"
 local known = {}        -- what was looked up: the text, or false when there is no translation
 -- What she speaks before the player has said anything (LLMNPC_Options.text), by the game's language code.
-local SPOKEN = { CN = "Simplified Chinese" }
+local SPOKEN = { CN = "Simplified Chinese", ES = "Spanish", AR = "Spanish", ES_CL = "Spanish", ES_MX = "Spanish" }
 
 -- The game's language code: "EN", "CN" ...
 function LLMNPC_Text.language()

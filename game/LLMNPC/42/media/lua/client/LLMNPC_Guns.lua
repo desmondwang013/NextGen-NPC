@@ -10,6 +10,7 @@
 --       rounds = function(gun) return { "Mod.RoundA", "Mod.RoundB" } end,   -- item types that fit; nil for a gun it does not know
 --       loaded = function(gun, kind, count, before) end,   -- optional: she loaded count of this kind into a gun
 --                                                          -- that held before (a mod that keeps what a gun holds)
+--       racked = function(gun) end,   -- optional: she finished working this gun's action (a mod that keeps its state)
 --   })
 
 LLMNPC_Guns = LLMNPC_Guns or {}
@@ -47,6 +48,18 @@ function LLMNPC_RoundLoaded(gun, kind, count, before)
             if not ok and not source.failedLoaded then
                 source.failedLoaded = true
                 L.log("rounds: " .. tostring(source.name) .. " failed on a loaded round: " .. tostring(err))
+            end
+        end
+    end
+end
+
+function LLMNPC_GunRacked(gun)
+    for _, source in ipairs(LLMNPC_Guns.sources) do
+        if source.racked then
+            local ok, err = pcall(source.racked, gun)
+            if not ok and not source.failedRacked then
+                source.failedRacked = true
+                L.log("rounds: " .. tostring(source.name) .. " failed on a rack: " .. tostring(err))
             end
         end
     end
@@ -92,11 +105,47 @@ local function hookGunworks()
             end
             if type(Ammo.AmmoProfileSetter) == "function" then Ammo.AmmoProfileSetter(gun, kind) end
         end,
+        -- Gunworks marks a gun's bolt open while its own rack action runs and refuses the trigger until that action
+        -- shuts it. Her rack is her body's own, so the mark stayed and her pump shotgun never fired again
+        -- (2026-12-27). Her stroke is over: the bolt is shut.
+        racked = function(gun)
+            local data = gun:getModData()
+            if data.gunworksBoltOpen ~= nil then data.gunworksBoltOpen = nil end
+        end,
     })
+    -- A gun whose mark was left before this fix, or by anything else while she is not working its action: cleared
+    -- as she holds it, so a gun that was stuck fires again.
+    local ticks = 0
+    Events.OnTick.Add(function()
+        ticks = ticks + 1
+        if ticks % 30 ~= 0 then return end
+        local npc = L.npc and L.npc()
+        local gun = npc and npc:getPrimaryHandItem()
+        if gun and instanceof(gun, "HandWeapon") and gun:getModData().gunworksBoltOpen ~= nil
+            and not npc:getVariableBoolean("isRacking") and not npc:getVariableBoolean("isLoading") then
+            gun:getModData().gunworksBoltOpen = nil
+        end
+    end)
     L.log("rounds: Gunworks round families in use")
 end
 
 Events.OnGameStart.Add(hookGunworks)
+
+-- After a shot from a gun that is racked by hand (a pump shotgun) the game queues its own rack action for whoever
+-- fired. Her body racks for itself, so with the game's action she racked twice: the second threw a live shell out
+-- (two shells a shot), and under Gunworks the game's action left the bolt marked open (2026-12-28). Hers alone now.
+local function ownRack()
+    local theirs = ISReloadWeaponAction and ISReloadWeaponAction.OnPlayerAttackFinished
+    if type(theirs) ~= "function" then return end
+    Events.OnPlayerAttackFinished.Remove(theirs)
+    ISReloadWeaponAction.OnPlayerAttackFinished = function(playerObj, weapon)
+        if playerObj and L.npc and playerObj == L.npc() then return end
+        return theirs(playerObj, weapon)
+    end
+    Events.OnPlayerAttackFinished.Add(ISReloadWeaponAction.OnPlayerAttackFinished)
+end
+
+Events.OnGameStart.Add(ownRack)
 
 -- Her chat bar opens with G, and Gunworks changes its bipod mode with G: every line to her changed the mode too, and
 -- the player said so out loud, with no gun in hand (2026-12-26). While both are the same key, the bipod has it only

@@ -25,3 +25,10 @@ First release.
 [ 12/27/26 #5 ]
 - Updated: Amy fights hostile survivors from Last Ones Standing 1993. Neutral and friendly survivors are left alone.
 [ ------ ]
+
+[ 12/28/26 ]
+- Fixed: she follows you through a window you smashed, also on buildings with permanently locked windows.
+- Fixed: pump shotguns. She fires again with Guns of Marz, and no longer loses a shell with each shot.
+- Fixed: she no longer tries to treat a healthy Companion Dog.
+- Updated: Spanish menus.
+[ ------ ]

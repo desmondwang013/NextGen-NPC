@@ -1,0 +1,22 @@
+{
+    "UI_LLMNPC_Hey, you fought bravely. Appreciate it. I'm Amy. What's your name?": "Oye, peleaste con valor. Te lo agradezco. Soy Amy. ¿Cómo te llamas?",
+    "UI_LLMNPC_Hey... you're alive? You went down out there, I thought that was it. ...Thanks for coming back for me. I'm Amy. What's your name?": "Oye... ¿sigues con vida? Te vi caer ahí fuera, pensé que era el fin. ...Gracias por volver por mí. Soy Amy. ¿Cómo te llamas?",
+    "UI_LLMNPC_Hey. You're the first living person I've seen in a while. The dead finally cleared off and I got myself out. I'm Amy. What's your name?": "Hola. Eres la primera persona viva que veo en mucho tiempo. Los muertos por fin se largaron y pude salir sola. Soy Amy. ¿Cómo te llamas?",
+    "UI_LLMNPC_Come with you? After that? ...Fine. Bring me a pair of earrings. I lost one of mine climbing out a window and I hate how lopsided it looks. Any pair. Then we'll talk.": "¿Irme contigo? ¿Después de eso? ...Está bien. Tráeme un par de pendientes. Perdí uno de los míos al salir por una ventana y odio cómo queda uno solo. El par que sea. Luego hablamos.",
+    "UI_LLMNPC_Earrings. Any pair. You remember, right?": "Pendientes. El par que sea. Te acuerdas, ¿verdad?",
+    "UI_LLMNPC_...Huh. You actually found some. Hold on. ...There. Okay. Okay, fine, I'm coming. Don't make it weird.": "...Vaya. De verdad encontraste unos. Espera. ...Ya está. Bueno. Está bien, voy contigo. No lo conviertas en algo raro.",
+    "UI_LLMNPC_Hm-hm-hmm...": "Mm-mm-mmm...",
+    "UI_LLMNPC_Da-da-dum, da-dum...": "Ta-ta-tam, ta-tam...",
+    "UI_LLMNPC_La-la... la-dee-da...": "La-la... la-ri-la...",
+    "UI_LLMNPC_Hmm-hmm, hm-hmm-hmm...": "Mmm-mmm, mm-mmm-mmm...",
+    "UI_LLMNPC_Mm-hm-hmm, mm-hmm...": "Mm-mm-mmm, mm-mmm...",
+    "UI_LLMNPC_Okay.": "Está bien.",
+    "UI_LLMNPC_No.": "No.",
+    "UI_LLMNPC_Yes.": "Sí.",
+    "UI_LLMNPC_Not yet.": "Todavía no.",
+    "UI_LLMNPC_...Can I sleep in here tonight? On the floor.": "...¿Puedo dormir aquí esta noche? En el suelo.",
+    "UI_LLMNPC_...Can I sleep in here tonight?": "...¿Puedo dormir aquí esta noche?",
+    "UI_LLMNPC_...Can I kiss you?": "...¿Puedo besarte?",
+    "UI_LLMNPC_Hug %1": "Abrazar a {1}",
+    "UI_LLMNPC_Kiss %1": "Besar a {1}"
+}

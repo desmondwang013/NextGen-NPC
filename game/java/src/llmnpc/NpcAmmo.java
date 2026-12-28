@@ -122,6 +122,23 @@ final class NpcAmmo {
         }
     }
 
+    /**
+     * She finished working a gun's action (a rack, or one cut short). A gun mod that keeps the state of the action
+     * itself is told (LLMNPC_Guns.lua: LLMNPC_GunRacked): Gunworks held her pump shotgun's bolt open after her
+     * first rack, and every pull of the trigger after it was a dry one (reported 2026-12-27).
+     */
+    static void racked(HandWeapon gun) {
+        if (gun == null) return;
+        try {
+            Object fn = zombie.Lua.LuaManager.getFunctionObject("LLMNPC_GunRacked");
+            if (fn != null) {
+                zombie.Lua.LuaManager.caller.protectedCall(zombie.Lua.LuaManager.thread, fn, gun);
+            }
+        } catch (RuntimeException exc) {
+            System.out.println("[LLMNPC] rounds: telling the gun mod of a rack failed: " + exc);
+        }
+    }
+
     private static final Map<String, String> OPENS = new HashMap<>();   // item type -> what its box recipe gives ("" for none)
 
     /** What opening this thing gives (an item type), when the game opens it with a one-thing-in recipe; else null. */

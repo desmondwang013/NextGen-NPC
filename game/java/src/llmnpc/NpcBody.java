@@ -3921,6 +3921,7 @@ public class NpcBody extends IsoPlayer {
 
     private void stopRack() {
         racking = false;
+        if (getPrimaryHandItem() instanceof HandWeapon held) NpcAmmo.racked(held);
         clearVariable("PerformingAction");
         clearVariable("WeaponReloadType");
         setVariable("isRacking", false);
@@ -3929,6 +3930,7 @@ public class NpcBody extends IsoPlayer {
 
     private void stopReload() {
         reloading = false;
+        if (getPrimaryHandItem() instanceof HandWeapon held) NpcAmmo.racked(held);   // her loading stroke is over too
         clearVariable("PerformingAction");
         clearVariable("WeaponReloadType");
         setVariable("isLoading", false);
@@ -7862,7 +7864,7 @@ public class NpcBody extends IsoPlayer {
                 var objects = square.getObjects();
                 for (int i = 0; i < objects.size(); i++) {
                     if (!(objects.get(i) instanceof zombie.iso.objects.IsoWindow window) || windowsTried.contains(window)) continue;
-                    if (window.isBarricaded() || window.isPermaLocked()) continue;
+                    if (window.isBarricaded() || (window.isPermaLocked() && !window.IsOpen() && !window.isSmashed())) continue;
                     if (!window.IsOpen() && !window.isSmashed() && window.isLocked()) continue;
                     IsoGridSquare other = window.isNorth()
                         ? getCell().getGridSquare(x, y - 1, mine.getZ()) : getCell().getGridSquare(x - 1, y, mine.getZ());
@@ -7993,7 +7995,7 @@ public class NpcBody extends IsoPlayer {
                 var objects = square.getObjects();
                 for (int i = 0; i < objects.size(); i++) {
                     if (!(objects.get(i) instanceof IsoWindow window) || windowsTried.contains(window)) continue;
-                    if (window.isBarricaded() || window.isPermaLocked()) continue;
+                    if (window.isBarricaded() || (window.isPermaLocked() && !window.IsOpen() && !window.isSmashed())) continue;
                     IsoGridSquare other = window.isNorth()
                         ? getCell().getGridSquare(x, y - 1, z) : getCell().getGridSquare(x - 1, y, z);
                     if (other == null) continue;

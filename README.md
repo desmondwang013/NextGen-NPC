@@ -5,6 +5,8 @@ Companions for Project Zomboid (Build 42, single-player) that you talk to in you
 - `game/LLMNPC`: the framework. Body, brain, jobs, chat bar, voice input and options.
 - `game/LLMNPC_Amy`: Amy, a character for it. Her card, faces and story. **Spoilers inside.**
 
+Author: [desmondwang013](https://github.com/desmondwang013).
+
 Both need [ZombieBuddy](https://github.com/zed-0xff/ZombieBuddy). To play, get the mods from the Steam Workshop.
 
 ## How it fits together
