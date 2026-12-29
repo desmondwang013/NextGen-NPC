@@ -307,12 +307,46 @@ end
 ------------------------------------------------------------------------------------------------------------------
 -- Cigarettes
 
+-- A pack or a carton (2026-12-29: only loose cigarettes counted as a smoke). She takes one
+-- out as he would (the game's "Take a Cigarette": a pack is 20 uses; a carton opens into 10 packs).
+Amy.PACK = "Base.CigarettePack"
+Amy.CARTON = "Base.CigaretteCarton"
+
+local function firstOf(npc, fullType)
+    local items = npc:getInventory():getItems()
+    for i = 0, items:size() - 1 do
+        local it = items:get(i)
+        if it:getFullType() == fullType then return it end
+    end
+    return nil
+end
+
+local function oneOutOf(npc, item)
+    local inv = npc:getInventory()
+    if item:getFullType() == Amy.CARTON then
+        local where = item:getContainer() or inv
+        where:Remove(item)
+        inv:AddItems(Amy.PACK, 10)
+        log("opened a carton: 10 packs")
+        item = firstOf(npc, Amy.PACK)
+        if not item then return nil end
+    end
+    if item:getFullType() ~= Amy.PACK then return nil end
+    local single = inv:AddItem("Base.CigaretteSingle")
+    if not single then return nil end
+    pcall(function() item:Use() end)   -- one of its 20; an empty pack is gone (KeepOnDeplete false)
+    log("took a cigarette out of a pack")
+    return single
+end
+
 local function findSmoke(npc)
     local items = npc:getInventory():getItems()
     for i = 0, items:size() - 1 do
         local it = items:get(i)
         if Amy.SMOKES[it:getFullType()] then return it end
     end
+    local pack = firstOf(npc, Amy.PACK) or firstOf(npc, Amy.CARTON)
+    if pack then return oneOutOf(npc, pack) end
     return nil
 end
 
@@ -949,7 +983,8 @@ end
 
 -- What she is glad to be handed without it being a gift: a smoke.
 function Amy.likes(npc, item)
-    return Amy.SMOKES[item:getFullType()] == true
+    local t = item:getFullType()
+    return Amy.SMOKES[t] == true or t == Amy.PACK or t == Amy.CARTON
 end
 
 function Amy.onGift(npc, player, item)
@@ -960,6 +995,12 @@ function Amy.onGift(npc, player, item)
     if Amy.SMOKES[item:getFullType()] then
         if LLMNPC_Affinity then pcall(LLMNPC_Affinity.gift, item) end
         Amy.smoke(npc, item, true)
+        return true
+    end
+    if item:getFullType() == Amy.PACK or item:getFullType() == Amy.CARTON then
+        if LLMNPC_Affinity then pcall(LLMNPC_Affinity.gift, item) end
+        local single = oneOutOf(npc, item)
+        if single then Amy.smoke(npc, single, true) end
         return true
     end
     if Amy.careGift(npc, player, item) then
