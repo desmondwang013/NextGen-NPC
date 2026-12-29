@@ -461,12 +461,28 @@ public final class Executor {
         return Math.hypot(at[0] - spot[0], at[1] - spot[1]) > BACK_TILES || Math.floor(at[2]) != Math.floor(spot[2]);
     }
 
+    static final double WOKE_NEAR_TILES = 20.0;
+
+    /** He is in sight and close (after her sleep: someone there to follow). */
+    private boolean heIsNear(double[] at) {
+        Senses s = sense.get();
+        if (s == null || s.player == null || at == null) return false;
+        return Math.hypot(s.player[0] - at[0], s.player[1] - at[1]) <= WOKE_NEAR_TILES;
+    }
+
     void goBack(Step last, double now) {
         if (last == null || standing == null || !isJob(last)) return;
+        double[] at = here.get();
+        if (last.module.equals("sleep") && standing.module.equals("follow") && !heIsNear(at)) {
+            // Up again after going to bed by herself (2026-12-29: woken at home, the standing follow sent her out after
+            // his car, long gone): he is not here to follow, so she stays where she is.
+            Log.info("exec", "awake and he is not near: she stays instead of following");
+            standing = new Step("wait");
+            standingAt = at == null ? null : at.clone();
+        }
         Step stance = new Step(standing.module, standing.target, new LinkedHashMap<>(standing.params), null);
         stance.back = true;
         List<Step> steps = new ArrayList<>();
-        double[] at = here.get();
         if (!stance.module.equals("follow") && standingAt != null && at != null && far(at, standingAt)) {
             Step walk = new Step("move_to");
             walk.back = true;
