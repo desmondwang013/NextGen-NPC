@@ -518,10 +518,13 @@ final class NpcCare {
         IsoGridSquare mine = her.getCurrentSquare();
         if (mine == null) return null;
         IsoObject best = nearestBed(mine, mine.getZ(), false);
-        if (best != null || mine.getBuilding() == null) return best;
+        if (best != null) return best;
+        // Outdoors the other floors were never looked at (2026-12-28: sent HOME, whose middle was the yard, with every
+        // bed upstairs, she slept on the grass). Outdoors any building's other floors count; indoors only her own's.
+        boolean outdoors = mine.getBuilding() == null;
         for (int z : new int[] { mine.getZ() + 1, mine.getZ() - 1, mine.getZ() + 2 }) {
             if (z < 0) continue;
-            best = nearestBed(mine, z, true);
+            best = nearestBed(mine, z, !outdoors);
             if (best != null) return best;
         }
         return null;
@@ -1126,11 +1129,51 @@ final class NpcCare {
         IsoObject bed = nearestBed();
         bedTries = 0;
         if (bed == null) {
+            logBedsAround("sleep ordered, no bed chosen");
             if (toCouch()) return;
+            // Asked to, she still sleeps on the ground outdoors when nothing better is in reach (a camp in the woods).
+            // In a yard the beds upstairs are now found from outside (nearestBed), so it is no longer the lawn there.
             startSleep(false);
             return;
         }
         toBed(bed, false);
+    }
+
+    /**
+     * Diagnostics (2026-12-28): every bed-flagged thing near her and why it is or is not one she would take, so a
+     * night on the floor with a free bed in the house can be told apart in console.txt.
+     */
+    private void logBedsAround(String why) {
+        IsoGridSquare mine = her.getCurrentSquare();
+        if (mine == null) return;
+        StringBuilder out = new StringBuilder();
+        int shown = 0;
+        for (int z = Math.max(0, mine.getZ() - 1); z <= mine.getZ() + 2 && shown < 12; z++) {
+            for (int dx = -BED_SEARCH_TILES; dx <= BED_SEARCH_TILES && shown < 12; dx++) {
+                for (int dy = -BED_SEARCH_TILES; dy <= BED_SEARCH_TILES && shown < 12; dy++) {
+                    IsoGridSquare sq = her.getCell().getGridSquare(mine.getX() + dx, mine.getY() + dy, z);
+                    if (sq == null) continue;
+                    var objects = sq.getObjects();
+                    for (int i = 0; i < objects.size() && shown < 12; i++) {
+                        IsoObject o = objects.get(i);
+                        if (o.getProperties() == null || !o.getProperties().has(IsoFlagType.bed)) continue;
+                        String verdict;
+                        if (isCouch(o)) verdict = failedBed(o) ? "couch, failed" : couchFree(o) ? "couch" : "couch, taken";
+                        else if (!NpcDowned.isRealBed(o)) verdict = "not a real bed";
+                        else if (!NpcDowned.isLyingBed(o)) verdict = "bed, other half missing";
+                        else if (failedBed(o)) verdict = "bed, failed this session";
+                        else if (hisBed != null && sameBed(o, hisBed)) verdict = shareHisBed ? "his bed, shared" : "his bed, not hers";
+                        else verdict = "bed, ok";
+                        out.append(out.length() > 0 ? "; " : "").append(sq.getX()).append(',').append(sq.getY()).append(',').append(z)
+                            .append(' ').append(o.getSprite() == null ? "?" : o.getSprite().getName()).append(" = ").append(verdict)
+                            .append(sq.getBuilding() == null ? " (outdoors)" : sq.getBuilding() == mine.getBuilding() ? "" : " (other building)");
+                        shown++;
+                    }
+                }
+            }
+        }
+        System.out.println("[LLMNPC] care: beds around (" + why + ", she is at " + mine.getX() + "," + mine.getY() + "," + mine.getZ()
+            + (mine.getBuilding() == null ? " outdoors" : "") + "): " + (out.length() == 0 ? "none" : out));
     }
 
     /**
@@ -1186,13 +1229,20 @@ final class NpcCare {
 
     /** The nearest free couch on this floor of the building, the room of that square first. */
     private IsoObject couchNear(IsoGridSquare from) {
-        if (from == null || from.getBuilding() == null) return null;
+        return couchNear(from, false);
+    }
+
+    /** fromOutdoors: from outside a building, a sofa inside a house close by counts (she walks there; never a bench
+     *  out in the open). Off for sleeping with him, which puts her on it at once (2026-12-28). */
+    private IsoObject couchNear(IsoGridSquare from, boolean fromOutdoors) {
+        if (from == null || (from.getBuilding() == null && !fromOutdoors)) return null;
+        boolean outdoors = from.getBuilding() == null;
         IsoObject best = null;
         float bestGap = Float.MAX_VALUE;
         for (int dx = -SLEEP_PLACE_TILES; dx <= SLEEP_PLACE_TILES; dx++) {
             for (int dy = -SLEEP_PLACE_TILES; dy <= SLEEP_PLACE_TILES; dy++) {
                 IsoGridSquare sq = her.getCell().getGridSquare(from.getX() + dx, from.getY() + dy, from.getZ());
-                if (sq == null || sq.getBuilding() != from.getBuilding()) continue;
+                if (sq == null || sq.getBuilding() == null || (!outdoors && sq.getBuilding() != from.getBuilding())) continue;
                 float gap = Math.abs(dx) + Math.abs(dy) + (sq.getRoom() != from.getRoom() ? 6 : 0);
                 if (gap >= bestGap) continue;
                 var objects = sq.getObjects();
@@ -1210,7 +1260,7 @@ final class NpcCare {
 
     /** Off to the nearest couch to sleep on it; false when there is none. */
     private boolean toCouch() {
-        IsoObject sofa = couchNear(her.getCurrentSquare());
+        IsoObject sofa = couchNear(her.getCurrentSquare(), true);
         if (sofa == null) return false;
         toBed(sofa, true);
         couch = sofa;
@@ -1291,7 +1341,7 @@ final class NpcCare {
         getOnSeconds = 0;
         walking = false;
         report = "sleeping=1";
-        System.out.println("[LLMNPC] care: to the bed at " + bed.getSquare().getX() + "," + bed.getSquare().getY()
+        System.out.println("[LLMNPC] care: to the bed at " + bed.getSquare().getX() + "," + bed.getSquare().getY() + "," + bed.getSquare().getZ()
             + (floor ? " to sleep on the floor beside it" : " to sleep") + (sharingHisBed() ? " (his, shared)" : ""));
     }
 
