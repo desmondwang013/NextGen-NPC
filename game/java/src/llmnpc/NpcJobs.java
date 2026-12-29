@@ -1886,6 +1886,10 @@ final class NpcJobs {
             cooking.add(item);
             microwaveOk = false;      // metal pots stay out of the microwave
         }
+        // Food someone else put on the heat (2026-12-28: he put meat in the oven and asked her to take it out when done;
+        // cook only knew what she carried or had left there herself). She watches it like her own.
+        leftItems.removeIf(item -> item.getContainer() != leftBox || leftBox == null);
+        if (cooking.isEmpty() && leftItems.isEmpty()) adoptOnHeat(asked);
         // What a stopped cook of hers left on the heat: she goes back for it, with anything new on the same heat.
         leftItems.removeIf(item -> item.getContainer() != leftBox || leftBox == null);
         if (!leftItems.isEmpty() && leftHeat != null && leftHeat.getSquare() != null) {
@@ -2043,6 +2047,62 @@ final class NpcJobs {
             : heat instanceof zombie.iso.objects.IsoBarbecue ? "barbecue" : heat instanceof zombie.iso.objects.IsoFireplace
             ? "fireplace" : "campfire";
         return "ok";
+    }
+
+    /** Food already on a heat near her, put there by someone else: taken over as if a stopped cook of hers had left
+     *  it (leftItems), so the cook that follows waits by it and takes each piece out when it is done. Pieces matching
+     *  the words asked for first; when none match ("food", "meat"), everything cooking on the nearest heat. */
+    private void adoptOnHeat(List<String> asked) {
+        IsoGridSquare mine = her.getCurrentSquare();
+        if (mine == null) return;
+        double best = Double.MAX_VALUE;
+        IsoObject found = null;
+        ItemContainer foundBox = null;
+        List<InventoryItem> foundItems = null;
+        for (int dx = -HEAT_SEARCH_TILES; dx <= HEAT_SEARCH_TILES; dx++) {
+            for (int dy = -HEAT_SEARCH_TILES; dy <= HEAT_SEARCH_TILES; dy++) {
+                IsoGridSquare sq = her.getCell().getGridSquare(mine.getX() + dx, mine.getY() + dy, mine.getZ());
+                if (sq == null) continue;
+                for (int i = 0; i < sq.getObjects().size(); i++) {
+                    IsoObject o = sq.getObjects().get(i);
+                    if (!"ok".equals(heatState(o, true))) continue;
+                    ItemContainer camp = o.getContainerByType("campfire");
+                    ItemContainer box = camp != null ? camp : o.getContainer();
+                    if (box == null) continue;
+                    List<InventoryItem> all = new ArrayList<>(), named = new ArrayList<>();
+                    for (InventoryItem item : box.getItems()) {
+                        if (!(item instanceof zombie.inventory.types.Food food) || food.isRotten()
+                                || !(food.isCookable() || food.isCooked() || food.isBurnt())) continue;
+                        all.add(item);
+                        if (!asked.isEmpty() && overlap(asked, tokens(food.getDisplayName())) >= 0.5) named.add(item);
+                    }
+                    if (all.isEmpty()) continue;
+                    double gap = Math.hypot(dx, dy) + (sq.getBuilding() != mine.getBuilding() ? 6 : 0) - (named.isEmpty() ? 0 : 100);
+                    if (gap < best) {
+                        best = gap;
+                        found = o;
+                        foundBox = box;
+                        foundItems = named.isEmpty() ? all : named;
+                    }
+                }
+            }
+        }
+        if (found == null) return;
+        leftHeat = found;
+        leftBox = foundBox;
+        leftItems.clear();
+        for (InventoryItem item : foundItems) if (leftItems.size() < 6) leftItems.add(item);
+        leftName = found instanceof zombie.iso.objects.IsoStove st ? (st.isMicrowave() ? "microwave" : "stove")
+            : found instanceof zombie.iso.objects.IsoBarbecue ? "barbecue" : found instanceof zombie.iso.objects.IsoFireplace
+            ? "fireplace" : "campfire";
+        leftTurnedOn = false;
+        // An oven he loaded but did not switch on: she switches it on, and off again when the food is out.
+        if (found instanceof zombie.iso.objects.IsoStove stove && !stove.Activated()) {
+            stove.PlayToggleSound();
+            stove.Toggle();
+            leftTurnedOn = true;
+        }
+        System.out.println("[LLMNPC] job: cook: taking over " + leftItems.size() + " on the " + leftName + " that someone else put there");
     }
 
     /** "ok" when she can cook on it now, a reason when it is heat she cannot use, null when it is no heat. */

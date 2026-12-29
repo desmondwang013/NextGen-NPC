@@ -146,6 +146,7 @@ public final class Narrator {
         if (!item.kind.equals("D")) return "";
         if (item.label.equals("window")) {
             if (item.state.contains("boarded")) return " (boarded up: no way through for you)";
+            if (item.state.contains("fixed shut")) return " (fixed shut: it cannot be opened, and no crowbar pries it)";
             if (item.state.contains("locked")) return " (locked: from outside only a crowbar would open it)";
             if (item.state.contains("broken")) return " (glass still in the frame: it would cut you)";
             return " (to climb in, move_to the building: you pick a window that opens)";

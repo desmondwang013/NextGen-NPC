@@ -181,6 +181,8 @@ final class Surroundings {
                     StringBuilder facts = new StringBuilder();
                     if (kind.getValue().size() > 1) fact(facts, "count", String.valueOf(kind.getValue().size()));
                     fact(facts, "kind", NpcHands.kindOf(first));
+                    // A bag lying there can be searched where it lies, as the player can (2026-12-28).
+                    if (first instanceof zombie.inventory.types.InventoryContainer) fact(facts, "container", "yes");
                     placeFacts(facts, square);
                     String name = (first.getDisplayName() == null ? kind.getKey() : first.getDisplayName()) + NpcHands.freshness(first);
                     out.add(new Found(gap, entry("I", "i" + x + "_" + y + "_" + z0 + "_" + kind.getKey(),
@@ -559,7 +561,11 @@ final class Surroundings {
             if (window.isGlassRemoved()) bits.set(0, "no glass");
             else if (window.isDestroyed() || window.isSmashed()) bits.set(0, "broken");
             if (window.isBarricaded()) bits.add("boarded up");
-            if (!window.IsOpen() && (window.isLocked() || window.isPermaLocked()) && !window.isSmashed()) bits.add("locked");
+            // A pane the map fixes shut cannot be pried either (the game: isNotValidForForcing): told as that, not as
+            // "locked", which she reads as a job for a crowbar (2026-12-28).
+            if (!window.IsOpen() && (window.isLocked() || window.isPermaLocked()) && !window.isSmashed()) {
+                bits.add(window.isNotValidForForcing() ? "fixed shut" : "locked");
+            }
             return String.join(" and ", bits);
         }
         return object instanceof IsoThumpable t && t.IsOpen() ? "open" : "closed";

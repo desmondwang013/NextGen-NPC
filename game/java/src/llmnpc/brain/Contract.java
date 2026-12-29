@@ -135,6 +135,8 @@ public final class Contract {
         /** Code's own step back to her standing order after a job (Executor.goBack), and the spot it walks to. */
         public boolean back;
         public double[] backTo;
+        /** Part of a plan made in answer to his words: a job in it that ends is told to her at once (2026-12-28). */
+        public boolean asked;
 
         public Step(String module) {
             this.module = module;

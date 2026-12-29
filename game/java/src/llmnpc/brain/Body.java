@@ -203,6 +203,8 @@ public interface Body {
     final class ModuleCall {
         public String module;
         public String key;
+        /** The handle she named the target by (B14, P1), for notes written to her; null when the step had none. */
+        public String handle;
         public Double x, y, z;
         public Map<String, Object> params = new LinkedHashMap<>();
 

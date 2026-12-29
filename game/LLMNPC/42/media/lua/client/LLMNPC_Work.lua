@@ -3438,6 +3438,17 @@ local function nextToTake(c, npc)
     for _, wo in ipairs(list) do
         if ok(wo:getItem()) then return { item = wo:getItem(), wo = wo }, tooMuch end
     end
+    -- A bag lying there that is not itself what he wants: what is inside it, taken where it lies (2026-12-28).
+    if ground then
+        for _, wo in ipairs(list) do
+            local bag = wo:getItem()
+            local inside = bag and instanceof(bag, "InventoryContainer") and bag:getInventory()
+            local items = inside and wo:getSquare() and inside:getItems()
+            for i = 0, (items and items:size() or 0) - 1 do
+                if ok(items:get(i)) then return { item = items:get(i), box = inside, sq = wo:getSquare() }, tooMuch end
+            end
+        end
+    end
     return nil, tooMuch
 end
 
@@ -3476,7 +3487,8 @@ function HaulKind.next(c, npc)
             local door = doorFirst(c, want.box)
             if door == "locked" then return nil, "the vehicle is locked" end
             if door then return door end
-            return { o = want.item, item = want.item, box = want.box, task = "take", stands = boxStands(want.box), lacks = {} }
+            return { o = want.item, item = want.item, box = want.box, task = "take",
+                stands = want.sq and squareStands(want.sq) or boxStands(want.box), lacks = {} }
         end
         local sq = want.wo:getSquare()
         if not sq then
@@ -4788,7 +4800,8 @@ function DropKind.start(c, npc)
         end
     end
     if c.heavy and npc:getInventory():getCapacityWeight() <= npc:getMaxWeight() then
-        return "you carry no heavy load: nothing needs dropping"
+        return string.format("you carry no heavy load (%.1f of the %.1f you can): nothing needs dropping. To make room for one heavy thing, drop things by name",
+            npc:getInventory():getCapacityWeight(), npc:getMaxWeight())
     end
     return nil
 end

@@ -186,6 +186,7 @@ public final class NativeBody implements Body {
                 Object ka = ((Map<?, ?>) TxtBody.KIND_ACTIONS).get(kind);
                 if (ka != null) for (Object a : (List<?>) ka) actions.add((String) a);
                 if (kind.equals("O") && "yes".equals(facts.get("container"))) actions = new ArrayList<>(List.of("loot_container"));
+                if (kind.equals("I") && "yes".equals(facts.get("container")) && !actions.contains("loot_container")) actions.add("loot_container");
                 Entity e = new Entity(key, kind, label, Double.parseDouble(Py.strip(parts.get(3))), Double.parseDouble(Py.strip(parts.get(4))));
                 e.z = Double.parseDouble(Py.strip(parts.get(5)));
                 e.inSight = parts.get(6).equals("1");
@@ -648,6 +649,12 @@ public final class NativeBody implements Body {
             words = "searched " + searched + " container" + (searched != 1 ? "s" : "") + " in the building: " + words;
         }
         if ("parts".equals(report.get("nothing"))) words = "it has no trunk, glovebox or seats left to search (a wreck)";
+        // The weights, when one thing was too heavy to add (2026-12-28: "drop something", then drop(heavy) answered
+        // "nothing needs dropping", and she kept saying she was too heavy without a number).
+        if (result.equals("loot_full") && Py.truthy(report.get("heavy"))) {
+            words = "too heavy to add to what you carry: " + report.get("heavy")
+                + " (drop things by name to make room, or leave it; a bag marked loot_container you can search where it lies)";
+        }
         String detail = words + (!took.isEmpty() ? "; you took " + took : looked ? "" : "; you took nothing");
         if (Py.truthy(report.get("left"))) detail += "; still in " + (building ? "them" : "it") + ": " + report.get("left").replace("/", ", ");
         if (Py.truthy(report.get("locked")) && !result.equals("loot_locked")) detail += "; locked shut (no key, so you left them): " + report.get("locked").replace("/", ", ");
@@ -945,7 +952,9 @@ public final class NativeBody implements Body {
             if (!goal.equals(blockedGoal) || now - blockedNoteAt >= BLOCKED_NOTE_S) {
                 blockedGoal = goal;
                 blockedNoteAt = now;
-                note = call.module + (call.key != null ? "(" + call.key + ")" : "") + ": no way through yet (something shut or"
+                // Named by her handle, as every other event is, not by the engine's key (2026-12-28).
+                String named = call.handle != null ? call.handle : null;
+                note = call.module + (named != null ? "(" + named + ")" : "") + ": no way through yet (something shut or"
                     + " in the way); you keep trying by yourself, less often as time goes on, and go as soon as the way opens. Say so in a few words; your step goes on"
                     + (snap != null && snap.crowbar ? ". You carry a crowbar: you may offer to pry a locked door or window open (loud);"
                     + " do it only if he agrees" : "");
@@ -999,6 +1008,7 @@ public final class NativeBody implements Body {
                 }
                 // How many, when he wants only some ("grab two cans of beans", 2026-11-28).
                 if (c.params.get("count") instanceof Number n) tags.add("count:" + n.intValue());
+                if (c.key != null && c.key.startsWith("i")) tags.add("inside:1");   // a bag lying there: searched, not picked up
                 lootCommand = Py.rstrip("loot " + c.key + " " + String.join(",", tags), " \t");
                 callToken = send(lootCommand);
             }

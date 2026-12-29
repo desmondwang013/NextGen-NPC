@@ -320,6 +320,8 @@ public class NpcBody extends IsoPlayer {
     private float lootSeconds;
     private final List<String> lootTaken = new ArrayList<>();
     private boolean lootNoRoom;
+    private boolean lootInside;          // "inside:1": a bag lying on the ground is searched where it lies
+    private String lootHeavy = "";       // what was too heavy to add, with the weights, for her report
     private String lootReport = "";
     private String lootPhase = "";
     // A dead body ("k" key) is searched like a container; found once, kept while it lies there.
@@ -2308,8 +2310,12 @@ public class NpcBody extends IsoPlayer {
         lootKey = key == null ? "" : key;
         List<String> wanted = new ArrayList<>();
         lootCountMost = LOOT_MOST_ITEMS;
+        lootInside = false;
+        lootHeavy = "";
         for (String tag : (tags == null ? "" : tags).split(",")) {
-            if (tag.startsWith("count:")) {
+            if (tag.startsWith("inside:")) {
+                lootInside = true;
+            } else if (tag.startsWith("count:")) {
                 try {
                     lootCountMost = Math.max(1, Math.min(LOOT_MOST_ITEMS, Integer.parseInt(tag.substring(6).trim())));
                 } catch (NumberFormatException ignored) {
@@ -5037,6 +5043,26 @@ public class NpcBody extends IsoPlayer {
             }
             NpcHands.take(next, this);
             lootTaken.add(next.getDisplayName());
+        } else if (lootInside && ground.get(0).getItem() instanceof zombie.inventory.types.InventoryContainer bag
+                && bag.getInventory() != null) {
+            // A bag lying there, searched where it lies: what the tags want out of it, the bag left in place.
+            zombie.inventory.ItemContainer inside = bag.getInventory();
+            InventoryItem next = lootTaken.size() >= lootCountMost ? null
+                : NpcHands.nextWanted(new ArrayList<>(inside.getItems()), lootTags, this, noRoom);
+            lootNoRoom |= noRoom[0];
+            if (next == null) {
+                List<InventoryItem> left = new ArrayList<>(inside.getItems());
+                if (lootNoRoom && lootTaken.isEmpty()) {
+                    for (InventoryItem item : left) {
+                        for (String tag : lootTags) if (lootHeavy.isEmpty() && NpcHands.wants(item, tag)) lootHeavy = heavyNote(item);
+                    }
+                }
+                endLoot(!lootTaken.isEmpty() ? (lootNoRoom ? "loot_full" : "loot_done")
+                    : lootNoRoom ? "loot_full" : left.isEmpty() ? "loot_empty" : "loot_nothing", NpcHands.summary(left, LOOT_LIST_MOST));
+                return;
+            }
+            NpcHands.take(next, this);
+            lootTaken.add(next.getDisplayName());
         } else {
             IsoWorldInventoryObject next = null;
             for (IsoWorldInventoryObject thing : ground) {
@@ -5045,6 +5071,7 @@ public class NpcBody extends IsoPlayer {
                     break;
                 }
                 lootNoRoom = true;
+                if (lootHeavy.isEmpty()) lootHeavy = heavyNote(thing.getItem());
             }
             if (next == null || lootTaken.size() >= lootCountMost) {
                 endLoot(lootTaken.isEmpty() || lootNoRoom ? "loot_full" : "loot_done");
@@ -5054,6 +5081,15 @@ public class NpcBody extends IsoPlayer {
             NpcHands.pickUp(next, this);
         }
         lootSeconds = LOOT_ITEM_SECONDS;
+    }
+
+    /** "<name> weighs 5.5 and you carry 14.2 of the 14.0 you can": why one thing could not be added, for her report. */
+    private String heavyNote(InventoryItem item) {
+        if (item == null) return "";
+        java.util.Locale l = java.util.Locale.ROOT;
+        return String.valueOf(item.getDisplayName()).replaceAll("[|;,=/]", " ") + " weighs " + String.format(l, "%.1f", item.getUnequippedWeight())
+            + " and you carry " + String.format(l, "%.1f", getInventory().getCapacityWeight()) + " of the "
+            + String.format(l, "%.1f", (float) getMaxWeight()) + " you can";
     }
 
     /** The building search's end: what she took over all of it, and what was left in what she opened. */
@@ -5462,7 +5498,8 @@ public class NpcBody extends IsoPlayer {
         lootReport = "took=" + took + (left.isEmpty() ? "" : ",left=" + left) + (zombie ? ",stopped=zombie" : "")
             + (sweeping ? ",searched=" + sweepSearched : "")
             + (vehicleLocked.isEmpty() ? "" : ",locked=" + String.join("/", vehicleLocked))
-            + (nothing.isEmpty() ? "" : ",nothing=" + nothing);
+            + (nothing.isEmpty() ? "" : ",nothing=" + nothing)
+            + (lootHeavy.isEmpty() || !lootTaken.isEmpty() ? "" : ",heavy=" + lootHeavy);
         sweeping = false;
         sweepBox = null;
         System.out.println("[LLMNPC] loot " + lootKey + " " + result + " " + lootReport);

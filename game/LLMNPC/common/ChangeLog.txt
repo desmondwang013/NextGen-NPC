@@ -32,3 +32,10 @@ First release.
 - Fixed: she no longer tries to treat a healthy Companion Dog.
 - Updated: Spanish menus.
 [ ------ ]
+
+[ 12/28/26 #2 ]
+- Fixed: she tells you when a job you asked for is done.
+- Fixed: she can take over food you put in the oven and take it out when it is done.
+- Fixed: she can search a bag lying on the floor, and take things out of it.
+- Fixed: windows that cannot be opened are no longer offered for prying; clearer "too heavy" messages.
+[ ------ ]

@@ -163,7 +163,11 @@ public final class Handles implements Contract.Handles {
         if (gone.contains(handle)) return "target gone: " + handle;
         Known item = known.get(handle);
         if (item == null) return "unknown handle " + Py.repr(handle);
-        if (!spec.targets.contains(item.kind)) return handle + " is the wrong kind of target";
+        // A thing marked with the step's own action is a target whatever its kind (a bag lying on the floor is an I
+        // handle marked loot_container, 2026-12-28).
+        if (!spec.targets.contains(item.kind) && !(spec.action != null && item.actions.contains(spec.action))) {
+            return handle + " is the wrong kind of target";
+        }
         if (spec.action != null && !item.actions.contains(spec.action)) {
             return spec.action + " is not allowed on " + handle + ": only things marked [" + spec.action + "] can be; "
                 + "pick one of those or say you can't find one";

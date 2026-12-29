@@ -918,6 +918,10 @@ public final class Brain {
                     && now() - lastHeardAt <= SEARCH_REPORT_S && (after == null || !WORK_STEPS.contains(after.module));
                 // Her own work came out poorly (NativeBody.madeQuality, burnt food): she hears it at once and has her
                 // say (2026-12-13), not only at the next quiet check-in, which may tell her to keep quiet.
+                // A job he asked for that ends is told to her at once, like a search (2026-12-28: she put the nails in
+                // the trunk and never said so). Not between two jobs of the same order.
+                if (result.asked && JOB_STEPS.contains(result.module) && !result.module.equals("drop")
+                        && (after == null || !(after.asked && JOB_STEPS.contains(after.module)))) waiting = true;
                 boolean poor = POOR_WORK.matcher(result.reason).find();
                 java.util.regex.Matcher took = TOOK.matcher(result.reason);
                 while (took.find()) {
@@ -968,6 +972,21 @@ public final class Brain {
     private boolean dropsAll(Plan plan, double now) {
         if (plan.steps.isEmpty()) return false;
         brakeRepeats(plan, now);
+        return plan.steps.isEmpty();
+    }
+
+    /** A reply written before its step failed asks for that step again (2026-12-28: pick_up failed, and 3 s later the
+     *  reply that was already on its way had her try the same pick_up): those steps are left out, without a word,
+     *  since the turn the failure itself starts answers it. */
+    private boolean dropsLate(Plan plan, Decision d, double now) {
+        if (plan.steps.isEmpty()) return false;
+        double asked = now - d.latencyS;
+        plan.steps.removeIf(s -> {
+            double[] f = failedSteps.get(s.module + "(" + (s.target != null ? s.target : "") + ")");
+            boolean late = f != null && f[1] > asked && f[1] <= now;
+            if (late) Log.info("brain", "dropped " + s.describe() + ": it failed while this reply was on its way");
+            return late;
+        });
         return plan.steps.isEmpty();
     }
 
@@ -2124,17 +2143,19 @@ public final class Brain {
             // A quiet check-in starts no trip of her own (2026-12-16: sent into one house, she set off for the
             // next one 16 s after she got in, without a word, while he looted the first).
             Log.info("brain", "dropped " + plan.steps.get(0).describe() + ": a quiet check-in starts no trip of her own");
-        } else if (!d.trigger.equals("player_spoke") && dropsAll(plan, now)) {
+        } else if (!d.trigger.equals("player_spoke") && (dropsLate(plan, d, now) || dropsAll(plan, now))) {
             // every step was one that keeps failing: nothing new to start
         } else if (plan.steps.isEmpty()) {
             // only named a place, or kept the mission
         } else if (early) {
+            if (d.trigger.equals("player_spoke")) for (Step step : plan.steps) step.asked = true;
             report(executor.appendPlan(plan, now));
         } else {
             if (d.trigger.equals("player_spoke") && !plan.steps.isEmpty() && body instanceof NativeBody nb
                     && (insisting || held || !plan.steps.get(0).sameWork(executor.current))) {
                 nb.prioritize(ORDER_HOLD_S, insisting);
             }
+            if (d.trigger.equals("player_spoke")) for (Step step : plan.steps) step.asked = true;
             report(executor.setPlan(plan, now));
         }
         Double total = d.heardAt != null ? now - d.heardAt : null;

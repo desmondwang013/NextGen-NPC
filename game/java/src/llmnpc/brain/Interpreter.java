@@ -853,6 +853,7 @@ public final class Interpreter {
 
     public ModuleCall resolve(Step step) {
         ModuleCall call = resolveTarget(step);
+        if (call != null) call.handle = step.target;
         if (call != null && call.params.get("to") instanceof String to) resolveTo(call, to);
         if (call != null && !step.rules.isEmpty()) {
             List<String> r = engineRules(step.rules);

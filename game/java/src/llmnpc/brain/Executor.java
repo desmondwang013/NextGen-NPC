@@ -35,6 +35,8 @@ public final class Executor {
         public final String status;   // succeeded | short | failed | interrupted
         /** For "short": the steps after it, which were not started ("" when nothing but going back to him was left). */
         public String left = "";
+        /** The step was part of a plan he asked for (Contract.Step.asked). */
+        public boolean asked;
         public final String reason;
         public final double durationS;
 
@@ -159,6 +161,7 @@ public final class Executor {
         if (!plan.steps.isEmpty() && plan.steps.get(0).sameWork(current) && !over) {
             Log.info("exec", "keeping running step: " + current.describe());
             takeMission(plan, now);
+            plan.steps.get(0).asked |= current.asked;   // still the job he asked for, when a quiet check-in repeats it
             current = plan.steps.get(0);
             startedAt = now;
             phaseSawZombies = false;
@@ -510,6 +513,8 @@ public final class Executor {
             lastDone = step;
             lastDoneAt = now;
         }
-        return new ModuleResult(stepNumber, step.module, step.target, status, reason, duration);
+        ModuleResult result = new ModuleResult(stepNumber, step.module, step.target, status, reason, duration);
+        result.asked = step.asked;
+        return result;
     }
 }
