@@ -36,15 +36,22 @@ public final class Notice {
         return at == null || now - at >= again;
     }
 
+    /** She sees how he is only from this close (2026-12-29: at home, she remarked on his driving while he was far
+     *  away in his car: sees_player is a bare line of sight, with no reach to it). */
+    static final double LOOK_TILES = 12.0, IN_HIS_CAR_TILES = 5.0;
+
     /**
      * The one thing about him worth a word now: {topic, what she notices}, or null. A topic comes up once, then not
      * again for `again` seconds. The wheel first: what is dangerous there matters most.
      */
     public static String[] pick(Snapshot s, Map<String, Double> noticedAt, double now, double again) {
+        double gap = Math.hypot(s.playerX - s.x, s.playerY - s.y);
+        if (gap > LOOK_TILES || Math.floor(s.playerZ) != Math.floor(s.z)) return null;
         Map<String, Integer> c = levels(s.playerCond);
         Map<String, Integer> d = levels(s.playerDrive);
+        boolean withHim = (s.riding.equals("seated") || s.riding.equals("waiting")) && gap <= IN_HIS_CAR_TILES;
         boolean driving = d.getOrDefault("driver", 0) == 1 && d.getOrDefault("kph", 0) >= 5;
-        if (driving) {
+        if (driving && withHim) {
             int kph = d.getOrDefault("kph", 0);
             if (c.getOrDefault("drunk", 0) >= 2 && due(noticedAt, "drive_drunk", now, again)) {
                 return new String[]{"drive_drunk", "he is driving drunk"};
