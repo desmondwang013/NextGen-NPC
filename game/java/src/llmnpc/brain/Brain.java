@@ -782,6 +782,28 @@ public final class Brain {
             + " you will go to the nearest bed", "rest_ask");
     }
 
+    /** Seated in his car, a walk to somewhere farther than this is one he drives them to (Brain.accept). */
+    static final double DRIVEN_TILES = 50;
+
+    static boolean heDrives(Snapshot s) {
+        return Notice.levels(s.playerDrive).getOrDefault("driver", 0) == 1;
+    }
+
+    /** A move_to farther than DRIVEN_TILES from her, or a move_dir of more tiles than that. */
+    boolean farOnFoot(Step step, Snapshot s) {
+        if (step.module.equals("move_dir")) {
+            Object tiles = step.params.get("tiles");
+            return tiles instanceof Number n && n.doubleValue() > DRIVEN_TILES;
+        }
+        if (!step.module.equals("move_to") || step.target == null) return false;
+        double[] at = null;
+        Anchors.Anchor anchor = interp.anchors.get(step.target);
+        if (anchor != null) at = anchor.center();
+        Handles.Known known = interp.registry.known.get(step.target);
+        if (at == null && known != null) at = new double[]{known.x, known.y};
+        return at != null && Math.hypot(at[0] - s.x, at[1] - s.y) > DRIVEN_TILES;
+    }
+
     /** Both of them this close to the middle of HOME: "very close to home", she goes to bed there by herself. */
     static final double HOME_NEAR_TILES = 30;
     static final int VERY_TIRED_LEVEL = 3;
@@ -2134,6 +2156,12 @@ public final class Brain {
             // Riding with him, she stays in her seat unless he says otherwise (2026-12-16: a fight step planned
             // on an alert took her out of the car on the road). Her line still goes out.
             Log.info("brain", "dropped " + plan.steps.get(0).describe() + ": she rides with him and stays in the car");
+        } else if (snap != null && snap.riding.equals("seated") && heDrives(snap) && !plan.steps.isEmpty()
+                && farOnFoot(plan.steps.get(0), snap)) {
+            // He drives them there: a far place he names is not hers to walk to (2026-12-29: told in his car they would
+            // go home for something, she got out to walk there, hundreds of tiles). Near ones still get her out
+            // ("check that shop"). Her line still goes out.
+            Log.info("brain", "dropped " + plan.steps.get(0).describe() + ": he drives them there, she stays in her seat");
         } else if (!d.trigger.equals("player_spoke") && executor.ahead && executor.current == null && plan.steps.size() == 1
                 && (plan.steps.get(0).module.equals("wait") || plan.steps.get(0).module.equals("rest"))) {
             // Sent ahead and there, she is already holding the place for him: a wait of her own choosing changes
