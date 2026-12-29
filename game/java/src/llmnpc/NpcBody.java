@@ -3102,6 +3102,8 @@ public class NpcBody extends IsoPlayer {
     private final Surroundings surroundings = new Surroundings();
     // Eating, drinking, sleeping and her weapon in hand (NpcCare).
     private final NpcCare care = new NpcCare(this);
+    // Shutting the door behind her when he is through too (NpcDoors).
+    private final NpcDoors doors = new NpcDoors(this);
     // How she fights when no order says otherwise (Options, 2026-11-08): 0 passive, 1 default, 2 aggressive.
     private int fightStance = 0;
     private boolean holdBack;
@@ -8415,6 +8417,9 @@ public class NpcBody extends IsoPlayer {
         care.watchPosture();
         care.watchLight();
         care.watchHands();
+        // The door behind her (NpcDoors): with him, sent somewhere, or running; not in a fight, at work or in a car.
+        doors.watch(getVehicle() == null && !jobs.busy() && !looting && !care.busy()
+            && (fleeing || (!inFight() && (followTarget != null || walkOrder))), frameSeconds());
         if (treatAnimating && (fleeing || inFight())) {
             stopTreatAnimation();
         }
