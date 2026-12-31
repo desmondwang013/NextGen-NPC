@@ -3,6 +3,7 @@ package llmnpc;
 import me.zed_0xff.zombie_buddy.Exposer;
 import me.zed_0xff.zombie_buddy.Patch;
 import zombie.characters.IsoPlayer;
+import zombie.characters.IsoZombie;
 import zombie.iso.IsoUtils;
 import zombie.iso.PlayerCamera;
 
@@ -26,11 +27,36 @@ public class NpcCamera {
 
     /** Eases the view to (x, y, z), holds it for holdSeconds, and eases back. A new glance replaces one under way. */
     public static void glance(double x, double y, double z, double holdSeconds) {
+        if (danger()) {
+            last = "skipped: zombies near the player";
+            return;
+        }
         tx = x;
         ty = y;
         tz = z;
         holdS = Math.max(0, holdSeconds);
         startMs = System.currentTimeMillis();
+    }
+
+    public static final float DANGER_TILES = 7f;
+
+    /**
+     * A zombie on its feet close to the player: the view stays on him (2026-12-31: the glance at her house came in
+     * the middle of a fight at close quarters, and he was bitten while he could not see). Never throws.
+     */
+    public static boolean danger() {
+        try {
+            IsoPlayer p = IsoPlayer.players[0];
+            if (p == null || p.getCell() == null) return false;
+            var list = p.getCell().getZombieList();
+            for (int i = 0; i < list.size(); i++) {
+                IsoZombie z = list.get(i);
+                if (z == null || z.isDead() || OtherNpcs.is(z) || Math.abs(z.getZ() - p.getZ()) > 0.75f) continue;
+                if (p.DistTo(z) <= DANGER_TILES) return true;
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
     }
 
     /** For tests: calls so far and what the last glance frame did. */
@@ -62,6 +88,12 @@ public class NpcCamera {
             IsoPlayer player = IsoPlayer.players[0];
             if (player == null) return;
             double s = (System.currentTimeMillis() - start) / 1000.0;
+            if (s < EASE_S + holdS && calls % 10 == 0 && danger()) {
+                // Zombies came close while he looked away: back to him at once, from where the view is now.
+                double back = s < EASE_S ? EASE_S - s : 0;
+                s = EASE_S + holdS + back;
+                startMs = System.currentTimeMillis() - (long) (s * 1000);
+            }
             double weight;
             if (s < EASE_S) weight = ease(s / EASE_S);
             else if (s < EASE_S + holdS) weight = 1;

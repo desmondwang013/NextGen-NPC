@@ -1260,7 +1260,11 @@ end
 function LLMNPC_Chat:historyItems(c)
     local history = link() and link().history() or {}
     local speaking = link() and link().speaking and link().speaking()
+    -- The newest line too: once the history is full its count stays the same, and the list stopped updating
+    -- at 200 messages (a player's report, 2026-12-31).
+    local newest = history[#history]
     local key = #history .. ":" .. tostring(speaking and #speaking or 0) .. ":" .. self.width
+        .. ":" .. tostring(newest and newest.at)
     if self.historyKey == key then return self.historyCache end
     local items, lastDay = {}, nil
     local entries = {}

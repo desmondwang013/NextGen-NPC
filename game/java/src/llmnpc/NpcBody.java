@@ -3991,10 +3991,16 @@ public class NpcBody extends IsoPlayer {
                 }
                 System.out.println("[LLMNPC] event with her: " + event.name + files);
             }
+            // Her experience gains are announced to the base game only (2026-12-31: experience display mods
+            // showed them as the player's own).
+            boolean herXp = "AddXP".equals(event.name) && params.length > 0 && params[0] instanceof NpcBody;
             java.util.List<se.krka.kahlua.vm.LuaClosure> callbacks = event.callbacks;
             for (int n = 0; n < callbacks.size(); n++) {
                 se.krka.kahlua.vm.LuaClosure closure = callbacks.get(n);
                 String file = closure.prototype == null ? "" : protoFile(closure.prototype).replace('\\', '/');
+                if (herXp && !file.endsWith("XpUpdate.lua")) {
+                    continue;
+                }
                 if (blockedListener(file)) {
                     if (eventsSeenWithHer.add(event.name + " " + file)) {
                         System.out.println("[LLMNPC] skipped for her: " + event.name + " in " + file);

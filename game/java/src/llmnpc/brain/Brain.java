@@ -132,7 +132,7 @@ public final class Brain {
     public final Interpreter interp;
     final File anchorsDir;
     final Voice.History voiceHistory;
-    public Life life;   // what she has said about her own life, across saves (set by the link; none in replays)
+    public Life life;   // what she has said about her own life in this world (set by the link; none in replays)
     final Episodes episodes;
     public final Library library;
     int lookupsLeft = 0;
@@ -1092,6 +1092,8 @@ public final class Brain {
             File dir = worldDir.get();
             dir.mkdirs();
             File idFile = new File(dir, "world.txt");
+            // What she has said about her life is this world's own too (Life.useWorld).
+            if (life != null) life.useWorld(dir, idFile.exists());
             if (idFile.exists()) worldId = Py.strip(java.nio.file.Files.readString(idFile.toPath(), java.nio.charset.StandardCharsets.UTF_8));
             if (worldId.isEmpty()) {
                 worldId = java.util.UUID.randomUUID().toString();
@@ -2072,7 +2074,7 @@ public final class Brain {
         }
         if (streamed) speakingCall = 0;
         if (d.trigger.equals("player_spoke")) answeringCall = false;
-        // Her own life she may make up while talking, on any turn (a quiet-moment story too): kept across saves.
+        // Her own life she may make up while talking, on any turn (a quiet-moment story too): kept with this world.
         plan.remember.removeIf(item -> {
             if (!"me".equals(item.get("kind"))) return false;
             if (life != null) life.add((String) item.getOrDefault("title", ""), (String) item.get("text"),

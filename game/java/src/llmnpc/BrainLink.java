@@ -284,7 +284,7 @@ public final class BrainLink {
             Brain brain = new Brain(body, client, new DecisionLog(new File(llmnpc, "logs")), profile, npcName, heartbeat,
                 BrainLink::now, null, null, new File(llmnpc, "anchors"), true, meaning, talkativeness);
             brain.useWorld(() -> new File(zombie.ZomboidFileSystem.instance.getCurrentSaveDir(), "llmnpc"));
-            // what she makes up about her own life stays hers in every save (Life)
+            // what she makes up about her own life is kept with each world; her card's facts are the same in all (Life)
             brain.story = card != null ? card.background : "";
             // The card's name is only a name: never a path out of the life folder.
             String lifeName = npcName.replaceAll("[^\\p{L}\\p{N} _-]", "_").strip();

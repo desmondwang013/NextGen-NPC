@@ -12,13 +12,17 @@ import zombie.characters.IsoZombie;
 public final class OtherNpcs {
     private OtherNpcs() {}
 
-    static final String[] BODY_VARS = { "NotAloneBody", "SurvivorNPC" };
-    static final String[] BODY_DATA = { "notAloneBody" };
+    // SWMSeatPuppet: the stand-in Stay With Me seats in a car for its companion (2026-12-31: she hit it through the car).
+    static final String[] BODY_VARS = { "NotAloneBody", "SurvivorNPC", "SWMSeatPuppet" };
+    static final String[] BODY_DATA = { "notAloneBody", "swmSeatPuppet" };
 
     /** True when this zombie is another mod's companion. Never throws. */
     public static boolean is(IsoZombie z) {
         if (z == null) return false;
         try {
+            // A corpse someone drags (2026-12-31: she hit the one he was carrying). The game stands it up as a
+            // zombie that exists only to be held; it is no threat and not hers to fight.
+            if (z.isReanimatedForGrappleOnly()) return true;
             for (String v : BODY_VARS) if (z.getVariableBoolean(v)) return true;
             if (z.hasModData()) {
                 KahluaTable md = z.getModData();

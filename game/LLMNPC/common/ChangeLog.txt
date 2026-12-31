@@ -39,3 +39,12 @@ First release.
 - Fixed: she can search a bag lying on the floor, and take things out of it.
 - Fixed: windows that cannot be opened are no longer offered for prying; clearer "too heavy" messages.
 [ ------ ]
+
+[ 12/31/26 ]
+- Fixed: she no longer attacks a corpse you are dragging.
+- Fixed: the camera no longer looks away to her while zombies are close to you.
+- Fixed: she no longer hits the car when a Stay With Me companion sits in it.
+- Fixed: a new world no longer remembers people and events of an old one. Worlds you already play keep everything.
+- Fixed: experience display mods no longer show her gains as yours.
+- Fixed: the chat history no longer stops updating at 200 messages.
+[ ------ ]

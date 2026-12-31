@@ -3,13 +3,15 @@
 -- has the same list (llmnpc.OtherNpcs). Hostile ones (bandits) stay zombies to her.
 LLMNPC_Others = LLMNPC_Others or {}
 
-LLMNPC_Others.BODY_VARS = { "NotAloneBody", "SurvivorNPC" }
-LLMNPC_Others.BODY_DATA = { "notAloneBody" }
+LLMNPC_Others.BODY_VARS = { "NotAloneBody", "SurvivorNPC", "SWMSeatPuppet" }
+LLMNPC_Others.BODY_DATA = { "notAloneBody", "swmSeatPuppet" }
 
 function LLMNPC_Others.is(z)
     if z == nil then return false end
     local yes = false
     pcall(function()
+        -- A corpse someone drags: a zombie body the game makes only to be held (2026-12-31).
+        if z:isReanimatedForGrappleOnly() then yes = true return end
         for _, v in ipairs(LLMNPC_Others.BODY_VARS) do
             if z:getVariableBoolean(v) then yes = true return end
         end

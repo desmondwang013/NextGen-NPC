@@ -2,6 +2,14 @@
 
 What changed in each Workshop update, with the exact fix. The Workshop change notes say the same in fewer words.
 
+## 2026-12-31, update 9
+- Fixed: she attacked a corpse the player was dragging. The game stands a dragged corpse up as a zombie that exists only to be held (`isReanimatedForGrappleOnly`); `OtherNpcs.is` and `LLMNPC_Others.is` now count it as a body that is not hers to fight.
+- Fixed: the camera could glance at her while zombies were on the player. `NpcCamera.glance` is refused when a zombie stands within 7 tiles of the player (`NpcCamera.danger`), and a glance already under way returns to the player at once.
+- Fixed: she hit the car when a Stay With Me companion sat in it. That mod seats a stand-in zombie; it carries the same mark as a dragged corpse, and `OtherNpcs` and `LLMNPC_Others` now also know it by its own marks (`SWMSeatPuppet`, `swmSeatPuppet`).
+- Fixed: a new world remembered people and events of an old one. What she says about her own life was kept in one file for every save (`Lua/llmnpc/life/<name>.txt`), and world facts got into it. It is now kept with each world (`llmnpc/life-<name>.txt` in the save folder, `Life.useWorld`, called from `Brain.adoptWorldCopy`). A world she already lived in takes the old file's lines once, so nothing is lost there; a new world starts with her card only. The old file is left untouched.
+- Fixed: experience display mods showed her gains as the player's. The game announces her experience with the same Lua event as the player's (`AddXP`); for her it now reaches the base game's own listener only (`NpcBody.triggerForHer`).
+- Fixed: the chat history stopped updating once it held 200 messages. The list was redrawn only when its length changed (`LLMNPC_Chat:historyItems`); it now also looks at the newest line.
+
 ## 2026-12-28, update 8
 - Fixed: a job the player asked for ended without a word (issue #8). A finished step reached her as `step_done`, which does not start a turn; only a finished search did (`search_done`). Steps of a plan made in answer to the player are now marked (`Contract.Step.asked`, set in `Brain`, kept by `Executor.setPlan` when a check-in repeats the running step), and when a job among them ends with no further job queued, `Brain.report` reports it the way it reports a search.
 - Fixed: she could not take out food the player had put in the oven (issue #5). `cook` only knew raw food she carried or had left on the heat herself. With nothing raw on her, `NpcJobs.adoptOnHeat` now takes over the food on the nearest working stove or lit fire as if she had left it there: she switches an unlit oven on, waits by it, takes each piece out when done, and switches off. The step's description says so.
