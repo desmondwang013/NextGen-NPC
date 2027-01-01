@@ -2,6 +2,14 @@
 
 What changed in each Workshop update, with the exact fix. The Workshop change notes say the same in fewer words.
 
+## 2027-01-01, update 10
+Five fixes by patreekp (pull request #9).
+- Fixed: sent home to sleep from the yard, she lay down on the lawn. The bed search looked only on her own floor and a little way around; `NpcCare` now also looks for a bed on the floors above and below and for a sofa indoors, and takes the ground only when there is none.
+- Fixed: seated in the player's car while he drives, she got out to walk somewhere far. When he is the driver and the first step of her plan is a walk of more than 50 tiles (`Brain.DRIVEN_TILES`), that step is dropped also when the plan answers his own words: he drives them there.
+- Fixed: she remarked on how the player is, or on his driving, from far away. Remarks on his condition now need him within 12 tiles, and remarks on his driving need her in or beside his car (`Notice.LOOK_TILES`, `Notice.IN_HIS_CAR_TILES`).
+- Fixed: woken after going to bed by herself, she walked off to find the player. `Executor.goBack` keeps her where she is when he is more than 20 tiles away (`WOKE_NEAR_TILES`); her standing order to follow becomes a wait.
+- Fixed: she took no cigarettes out of packs and cartons. `LLMNPC_Pack_Amy.lua` now counts packs and cartons as smokes and opens them.
+
 ## 2026-12-31, update 9
 - Fixed: she attacked a corpse the player was dragging. The game stands a dragged corpse up as a zombie that exists only to be held (`isReanimatedForGrappleOnly`); `OtherNpcs.is` and `LLMNPC_Others.is` now count it as a body that is not hers to fight.
 - Fixed: the camera could glance at her while zombies were on the player. `NpcCamera.glance` is refused when a zombie stands within 7 tiles of the player (`NpcCamera.danger`), and a glance already under way returns to the player at once.

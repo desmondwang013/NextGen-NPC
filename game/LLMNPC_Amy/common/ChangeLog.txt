@@ -5,3 +5,7 @@ First release.
 [ 12/28/26 ]
 - Updated: Spanish.
 [ ------ ]
+
+[ 01/01/27 ]
+- Fixed: she takes cigarettes out of packs and cartons.
+[ ------ ]

@@ -48,3 +48,10 @@ First release.
 - Fixed: experience display mods no longer show her gains as yours.
 - Fixed: the chat history no longer stops updating at 200 messages.
 [ ------ ]
+
+[ 01/01/27 ]
+- Fixed: sent home to sleep, she uses a bed on another floor or a sofa instead of the lawn.
+- Fixed: she no longer gets out of your car to walk somewhere far while you drive.
+- Fixed: she remarks on how you are or how you drive only from close by.
+- Fixed: woken after going to bed by herself, she stays put when you are not near.
+[ ------ ]
