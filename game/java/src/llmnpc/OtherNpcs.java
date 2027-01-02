@@ -7,15 +7,15 @@ import zombie.characters.IsoZombie;
  * Other mods' companions that walk in a zombie's body (2026-11-29: she fought the one from Stay With Me). They
  * are people, not the dead: she does not see them as zombies, fight them, warn of them or clear them away.
  * Stay With Me marks its body with the animation variables NotAloneBody and SurvivorNPC and the mod data notAloneBody.
- * Hostile ones (bandits) stay zombies to her: they come at him.
+ * Hostile ones stay zombies to her: they come at him (LLMNPC_Hostiles.lua marks them, see FOE).
  */
 public final class OtherNpcs {
     private OtherNpcs() {}
 
     // SWMSeatPuppet: the stand-in Stay With Me seats in a car for its companion (2026-12-31: she hit it through the car).
-    // ALifeActor, ProjectALifeOwned, ProjectALifeActor: Project A-Life's people. BTF_NpcId: Before The Fall's, whose
+    // ALifeActor, ProjectALifeOwned, ProjectALifeActor: Project A-Life's people. Bandit: the Bandits mod's. BTF_NpcId: Before The Fall's, whose
     // mark holds an id, so it counts whatever its value (2027-01-01: she killed every one she saw).
-    static final String[] BODY_VARS = { "NotAloneBody", "SurvivorNPC", "SWMSeatPuppet", "ALifeActor" };
+    static final String[] BODY_VARS = { "NotAloneBody", "SurvivorNPC", "SWMSeatPuppet", "ALifeActor", "Bandit" };
     static final String[] BODY_DATA = { "notAloneBody", "swmSeatPuppet", "ProjectALifeOwned", "ProjectALifeActor" };
     static final String[] BODY_DATA_SET = { "BTF_NpcId" };
     /** Set by LLMNPC_Hostiles.lua on a body whose own mod says it is hostile to the player: a zombie to her again. */

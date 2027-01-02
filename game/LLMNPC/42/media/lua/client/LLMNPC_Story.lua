@@ -56,6 +56,8 @@ Story.CLOSE_TILES = 4         -- ... and none at all this close
 Story.SAFE_MS = 4000
 Story.SHOUT_AGAIN_MS = 45000
 Story.MARK_AFTER_MS = 20000
+Story.JUMP_TILES = 60         -- moved this far between two looks: he was put somewhere else, he did not travel
+Story.JUMP_HOURS = 3          -- her house is picked again after such a move only this long after it was first picked
 Story.RESCUE_POINTS = 100
 Story.GREET_TILES = 8
 Story.WAIT_SLEEP_FROM, Story.WAIT_SLEEP_TO = 23, 7
@@ -217,6 +219,7 @@ function Story.start()
     record.phase = "trapped"
     record.killsNeeded = Story.KILLS_MIN + ZombRand(Story.KILLS_MAX - Story.KILLS_MIN + 1)
     record.eventKills = 0
+    record.pickedHours = getGameTime():getWorldAgeHours()
     L.log("story: she waits at " .. spot .. (listed and (" (" .. listed.area .. ")") or " (no listed house left: one chosen at random)"))
 end
 
@@ -250,6 +253,48 @@ local function markMap(x, y)
         symbol:setScale(ISMap.SCALE * 2)
     end)
     if not ok then L.log("story: map mark failed: " .. tostring(err)) end
+end
+
+-- The mark on his map taken off again (her house was picked anew).
+local function unmarkMap(x, y)
+    pcall(function()
+        if not ISWorldMap_instance then return end
+        local api = ISWorldMap_instance.mapAPI:getSymbolsAPIv2()
+        for i = api:getSymbolCount() - 1, 0, -1 do
+            local sym = api:getSymbolByIndex(i)
+            if math.abs(sym:getWorldX() - x) < 2 and math.abs(sym:getWorldY() - y) < 2 then api:removeSymbolByIndex(i) end
+        end
+    end)
+end
+
+-- A mod that lets him choose where to begin moves him after the game has started (reported 2026-12-28: "she starts
+-- in March Ridge every time, wherever I spawn"): her house had been picked from where the game first put him. While
+-- nothing of her start stands yet (no herd, no body), a jump no one could walk or drive picks the house again from
+-- where he is now.
+local lastSeenAt = nil
+function Story.pickedAgain(record, player)
+    local px, py = player:getX(), player:getY()
+    local was = lastSeenAt
+    lastSeenAt = { x = px, y = py }
+    if not was or record.herdSet or record.forename or not record.site then return false end
+    if math.sqrt((px - was.x) ^ 2 + (py - was.y) ^ 2) < Story.JUMP_TILES then return false end
+    -- pickedHours: when the house was picked (a save from before this rule has none, and keeps its house)
+    if not record.pickedHours or getGameTime():getWorldAgeHours() - record.pickedHours > Story.JUMP_HOURS then return false end
+    local spot, listed = Story.chooseListed(px, py)
+    local x, y, z = spot:match("^(%-?%d+),(%-?%d+),(%-?%d+)$")
+    if not x or not listed then return false end
+    x, y, z = tonumber(x), tonumber(y), tonumber(z)
+    local old = record.site
+    if old.x == x and old.y == y then return false end
+    if record.marked then unmarkMap(old.x, old.y) end
+    record.site = { x = x, y = y, z = z }
+    record.area = listed.area
+    record.herdSize = listed.herd or Story.HERD
+    record.marked = nil
+    pcall(NpcSite.silenceAround, x, y, Story.ALARM_TILES)
+    L.log("story: he was moved " .. math.floor(math.sqrt((px - was.x) ^ 2 + (py - was.y) ^ 2)) .. " tiles at the start; she waits at "
+        .. spot .. " (" .. listed.area .. ") instead of " .. old.x .. "," .. old.y .. "," .. old.z)
+    return true
 end
 
 -- No radio call (2026-11-28: her chat opens only when she first calls to him): the house is marked on his map.
@@ -761,7 +806,7 @@ function Story.testRestart(index)
     for _, k in ipairs({ "forename", "x", "y", "z", "parked", "site", "met", "calledName", "herdSet", "trapSet", "marked",
         "shoutedTwice", "shutOnce", "eventKills", "killsNeeded", "phase", "greet", "origin", "recruited", "history",
         "area", "herdSize", "herdLeft", "saidName", "drawn", "awaySince", "left", "leftDue", "wants", "purgeYard", "unlockDue", "calledNotice", "rescueXp",
-        "diedIn", "diedOut", "backSeen" }) do
+        "diedIn", "diedOut", "backSeen", "pickedHours" }) do
         record[k] = nil
     end
     eventZombies = {}
@@ -1079,6 +1124,7 @@ function Story.tick()
     if not player or player:isDead() then return end
     storyStartedAt = storyStartedAt or getTimestampMs()
     if not Story.recruited() and record.site then
+        Story.pickedAgain(record, player)
         if not record.marked and getTimestampMs() - storyStartedAt > Story.MARK_AFTER_MS then markHouse() end
         Story.watchAway(record, player)
         findHerdAgain()

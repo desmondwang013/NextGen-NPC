@@ -15,6 +15,7 @@ local L = LLMNPC_Link
 
 H.sources = H.sources or {}
 H.TILES = 25          -- from him or from her
+H.BODY_TILES = 60     -- how far out other mods' bodies are judged: one that shoots from afar is hers to fight in time
 H.EVERY_TICKS = 20
 
 function H.add(source)
@@ -104,6 +105,19 @@ function H.nearest(npc, player, sources)
     return best
 end
 
+-- Bandits (2027-01-01): every one of its people walks in a zombie's body. The ones its own brain calls hostile stay
+-- zombies to her, and so does one whose brain cannot be read; the friendly ones and its companions she leaves alone.
+H.add({
+    name = "Bandits",
+    on = function() return type(BanditBrain) == "table" and type(BanditBrain.Get) == "function" end,
+    isHostile = function() return false end,
+    isHostileBody = function(body)
+        if not body:getVariableBoolean("Bandit") then return false end
+        local brain = BanditBrain.Get(body)
+        return type(brain) ~= "table" or brain.hostile == true or brain.hostileP == true
+    end,
+})
+
 -- Marks each other-mod body near him or her as hostile or not (LLMNPC_Others.FOE), for her body's own checks.
 function H.markBodies(npc, player, sources)
     local judges = {}
@@ -114,7 +128,7 @@ function H.markBodies(npc, player, sources)
     local zombies = getCell():getZombieList()
     for i = 0, zombies:size() - 1 do
         local z = zombies:get(i)
-        if (z:DistTo(npc) <= H.TILES or z:DistTo(player) <= H.TILES) and LLMNPC_Others.marked(z) then
+        if (z:DistTo(npc) <= H.BODY_TILES or z:DistTo(player) <= H.BODY_TILES) and LLMNPC_Others.marked(z) then
             local foe = false
             for _, source in ipairs(judges) do
                 local ok, yes = pcall(source.isHostileBody, z, player)

@@ -437,6 +437,15 @@ local function drawHer(map, small)
     local api = map.mapAPI
     local x, y = api:worldToUIX(n:getX(), n:getY()), api:worldToUIY(n:getX(), n:getY())
     if x < -10 or y < -10 or x > map:getWidth() + 10 or y > map:getHeight() + 10 then return end
+    -- Not on top of his own dot (reported 2026-12-27: "the character marker dot disappears"): the game's dot for him
+    -- is two pixels wide, and her square and name covered it whenever she stood beside him, which is most of the time.
+    -- Drawn only once the two are apart on the map.
+    local him = getSpecificPlayer(0)
+    if him and not him:isDead() then
+        local hx, hy = api:worldToUIX(him:getX(), him:getY()), api:worldToUIY(him:getX(), him:getY())
+        local near = small and 10 or 28
+        if math.abs(hx - x) < near and math.abs(hy - y) < near then return end
+    end
     local r = small and 3 or 5
     map:drawRect(x - r - 1, y - r - 1, 2 * r + 2, 2 * r + 2, 1, 0.1, 0.1, 0.1)
     map:drawRect(x - r, y - r, 2 * r, 2 * r, 1, 0.95, 0.45, 0.6)
