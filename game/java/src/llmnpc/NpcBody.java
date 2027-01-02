@@ -3967,6 +3967,33 @@ public class NpcBody extends IsoPlayer {
     private static boolean eventGuardBroken;
 
     /**
+     * Her blows and shots pass the player by, and his pass her by (2027-01-01). With co-op PvP left on by another
+     * mod (Last Ones Standing does, for its hostile people), her swing at a zombie beside him landed on him too.
+     * The game asks the WeaponHitCharacter hook before it does any damage, and any answer but "no listeners" means
+     * no hit: a Lua listener would cancel every blow in the game, so the answer is given here, for the two of them only.
+     */
+    public static boolean passesBy(zombie.Lua.Event event, Object[] params) {
+        if (event == null || params == null || params.length < 2 || !"WeaponHitCharacter".equals(event.name)) {
+            return false;
+        }
+        Object a = params[0], b = params[1];
+        return (a instanceof NpcBody && realPlayer(b)) || (b instanceof NpcBody && realPlayer(a));
+    }
+
+    /** One of the people at the keyboard: other mods' people can be IsoPlayers too, and those stay hers to fight. */
+    private static boolean realPlayer(Object someone) {
+        if (!(someone instanceof IsoPlayer) || someone instanceof NpcBody) {
+            return false;
+        }
+        for (IsoPlayer player : IsoPlayer.players) {
+            if (player == someone) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * Called from PlayerOnlyEvents before any Lua event runs its listeners. Events without
      * her: false, the engine runs them as usual. With her: runs the listeners itself, as
      * the engine does, skipping blocked files, and returns true. Never throws.

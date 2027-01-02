@@ -2,6 +2,9 @@
 
 What changed in each Workshop update, with the exact fix. The Workshop change notes say the same in fewer words.
 
+## Next update
+- Fixed: her blows hurt the player when another mod leaves co-op PvP on (Last Ones Standing does, for its hostile people): a swing at a zombie beside him landed on him too. The game asks the `WeaponHitCharacter` hook before any damage, and any registered listener means "no hit", so a Lua listener cannot answer for one pair only. The answer is now given in `PlayerOnlyEvents.exit` for her and a real player (`NpcBody.passesBy`); other mods' people stay hers to fight.
+
 ## 2027-01-01, update 10
 Five fixes by patreekp (pull request #9).
 - Fixed: sent home to sleep from the yard, she lay down on the lawn. The bed search looked only on her own floor and a little way around; `NpcCare` now also looks for a bed on the floors above and below and for a sofa indoors, and takes the ground only when there is none.
