@@ -46,6 +46,21 @@ H.add({
 -- People who walk in a zombie's body (2027-01-01). She leaves every such body alone (LLMNPC_Others); a source with
 -- isHostileBody says which of its mod's bodies are after the player, and those are marked for her as zombies again.
 H.add({
+    name = "ProjectALife",
+    on = function()
+        return type(ProjectALife) == "table" and type(ProjectALife.Interop) == "table" and type(ProjectALife.Relations) == "table"
+            and type(ProjectALife.ActorRegistry) == "table"
+    end,
+    isHostile = function() return false end,
+    isHostileBody = function(body, player)
+        local uid = ProjectALife.Interop.uidOf(body)
+        local actor = uid and ProjectALife.ActorRegistry.peek(uid)
+        if type(actor) ~= "table" then return false end
+        return ProjectALife.Relations.hostileToPlayer(actor, player) == true
+    end,
+})
+
+H.add({
     name = "BeforeTheFall",
     on = function() return type(BTF) == "table" and type(BTF.Npc) == "table" and type(BTF.Npc.isNpcZombie) == "function" end,
     isHostile = function() return false end,

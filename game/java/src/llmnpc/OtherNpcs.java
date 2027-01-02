@@ -13,10 +13,10 @@ public final class OtherNpcs {
     private OtherNpcs() {}
 
     // SWMSeatPuppet: the stand-in Stay With Me seats in a car for its companion (2026-12-31: she hit it through the car).
-    // BTF_NpcId: Before The Fall's people, whose
+    // ALifeActor, ProjectALifeOwned, ProjectALifeActor: Project A-Life's people. BTF_NpcId: Before The Fall's, whose
     // mark holds an id, so it counts whatever its value (2027-01-01: she killed every one she saw).
-    static final String[] BODY_VARS = { "NotAloneBody", "SurvivorNPC", "SWMSeatPuppet" };
-    static final String[] BODY_DATA = { "notAloneBody", "swmSeatPuppet" };
+    static final String[] BODY_VARS = { "NotAloneBody", "SurvivorNPC", "SWMSeatPuppet", "ALifeActor" };
+    static final String[] BODY_DATA = { "notAloneBody", "swmSeatPuppet", "ProjectALifeOwned", "ProjectALifeActor" };
     static final String[] BODY_DATA_SET = { "BTF_NpcId" };
     /** Set by LLMNPC_Hostiles.lua on a body whose own mod says it is hostile to the player: a zombie to her again. */
     static final String FOE = "LLMNPCFoe";

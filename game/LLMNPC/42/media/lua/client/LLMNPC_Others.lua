@@ -3,8 +3,8 @@
 -- has the same list (llmnpc.OtherNpcs). Hostile ones (bandits) stay zombies to her.
 LLMNPC_Others = LLMNPC_Others or {}
 
-LLMNPC_Others.BODY_VARS = { "NotAloneBody", "SurvivorNPC", "SWMSeatPuppet" }
-LLMNPC_Others.BODY_DATA = { "notAloneBody", "swmSeatPuppet" }
+LLMNPC_Others.BODY_VARS = { "NotAloneBody", "SurvivorNPC", "SWMSeatPuppet", "ALifeActor" }
+LLMNPC_Others.BODY_DATA = { "notAloneBody", "swmSeatPuppet", "ProjectALifeOwned", "ProjectALifeActor" }
 -- Marks that count whatever their value (2027-01-01): Before The Fall keeps its person's id under this one.
 LLMNPC_Others.BODY_DATA_SET = { "BTF_NpcId" }
 -- Set by LLMNPC_Hostiles on a body whose own mod says it is hostile to the player: a zombie to her again.
