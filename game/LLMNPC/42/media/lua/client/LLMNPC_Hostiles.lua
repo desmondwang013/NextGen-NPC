@@ -24,7 +24,17 @@ end
 H.add({
     name = "LastOnesStanding1993",
     on = function() return type(LastOnesStanding) == "table" and type(LastOnesStanding.IsHostileNPC) == "function" end,
-    isHostile = function(person) return LastOnesStanding.IsHostileNPC(person) == true end,
+    -- Someone who has given up is left alone (2027-01-01: that mod keeps them hostile on its books while they
+    -- stand with their hands up, and she went on hitting them).
+    isHostile = function(person)
+        local LOS = LastOnesStanding
+        if LOS.IsHostileNPC(person) ~= true then return false end
+        if type(LOS.Surrender) == "table" and type(LOS.Surrender.isHeld) == "function" and type(LOS.idOf) == "function" then
+            local id = LOS.idOf(person)
+            if id and LOS.Surrender.isHeld(id) then return false end
+        end
+        return true
+    end,
     -- That mod gives a bullet its wound only for the player's own shots (measured 2026-12-27: 25 of her pistol rounds
     -- at arm's length took a third of a raider's health). Her shots go through the same rule of theirs.
     shot = function(target, shooter, weapon, damage)
