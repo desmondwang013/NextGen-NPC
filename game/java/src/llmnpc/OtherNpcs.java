@@ -13,8 +13,13 @@ public final class OtherNpcs {
     private OtherNpcs() {}
 
     // SWMSeatPuppet: the stand-in Stay With Me seats in a car for its companion (2026-12-31: she hit it through the car).
+    // BTF_NpcId: Before The Fall's people, whose
+    // mark holds an id, so it counts whatever its value (2027-01-01: she killed every one she saw).
     static final String[] BODY_VARS = { "NotAloneBody", "SurvivorNPC", "SWMSeatPuppet" };
     static final String[] BODY_DATA = { "notAloneBody", "swmSeatPuppet" };
+    static final String[] BODY_DATA_SET = { "BTF_NpcId" };
+    /** Set by LLMNPC_Hostiles.lua on a body whose own mod says it is hostile to the player: a zombie to her again. */
+    static final String FOE = "LLMNPCFoe";
 
     /** True when this zombie is another mod's companion. Never throws. */
     public static boolean is(IsoZombie z) {
@@ -23,11 +28,14 @@ public final class OtherNpcs {
             // A corpse someone drags (2026-12-31: she hit the one he was carrying). The game stands it up as a
             // zombie that exists only to be held; it is no threat and not hers to fight.
             if (z.isReanimatedForGrappleOnly()) return true;
-            for (String v : BODY_VARS) if (z.getVariableBoolean(v)) return true;
-            if (z.hasModData()) {
-                KahluaTable md = z.getModData();
-                for (String k : BODY_DATA) if (Boolean.TRUE.equals(md.rawget(k))) return true;
+            KahluaTable md = z.hasModData() ? z.getModData() : null;
+            boolean marked = false;
+            for (String v : BODY_VARS) if (z.getVariableBoolean(v)) marked = true;
+            if (md != null && !marked) {
+                for (String k : BODY_DATA) if (Boolean.TRUE.equals(md.rawget(k))) marked = true;
+                for (String k : BODY_DATA_SET) if (md.rawget(k) != null) marked = true;
             }
+            return marked && !(md != null && Boolean.TRUE.equals(md.rawget(FOE)));
         } catch (Throwable ignored) {
         }
         return false;

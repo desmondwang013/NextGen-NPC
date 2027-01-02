@@ -33,6 +33,21 @@ H.add({
     end,
 })
 
+-- People who walk in a zombie's body (2027-01-01). She leaves every such body alone (LLMNPC_Others); a source with
+-- isHostileBody says which of its mod's bodies are after the player, and those are marked for her as zombies again.
+H.add({
+    name = "BeforeTheFall",
+    on = function() return type(BTF) == "table" and type(BTF.Npc) == "table" and type(BTF.Npc.isNpcZombie) == "function" end,
+    isHostile = function() return false end,
+    isHostileBody = function(body, player)
+        if not BTF.Npc.isNpcZombie(body) then return false end
+        local id = BTF.Npc.getNpcId(body)
+        local rec = id ~= nil and BTF.Npc.Registry and BTF.Npc.Registry.get and BTF.Npc.Registry.get(id) or nil
+        if rec and BTF.Faction and BTF.Faction.hostileToPlayer then return BTF.Faction.hostileToPlayer(rec, player) == true end
+        return BTF.SonLink ~= nil and BTF.SonLink.hostile(body) == true
+    end,
+})
+
 local function active()
     local list = {}
     for _, source in pairs(H.sources) do
@@ -64,6 +79,28 @@ function H.nearest(npc, player, sources)
     return best
 end
 
+-- Marks each other-mod body near him or her as hostile or not (LLMNPC_Others.FOE), for her body's own checks.
+function H.markBodies(npc, player, sources)
+    local judges = {}
+    for _, source in ipairs(sources) do
+        if source.isHostileBody then judges[#judges + 1] = source end
+    end
+    if #judges == 0 then return end
+    local zombies = getCell():getZombieList()
+    for i = 0, zombies:size() - 1 do
+        local z = zombies:get(i)
+        if (z:DistTo(npc) <= H.TILES or z:DistTo(player) <= H.TILES) and LLMNPC_Others.marked(z) then
+            local foe = false
+            for _, source in ipairs(judges) do
+                local ok, yes = pcall(source.isHostileBody, z, player)
+                if ok and yes == true then foe = true break end
+            end
+            local md = z:getModData()
+            if foe then md[LLMNPC_Others.FOE] = true elseif md[LLMNPC_Others.FOE] ~= nil then md[LLMNPC_Others.FOE] = nil end
+        end
+    end
+end
+
 local ticks, named = 0, false
 local function tick()
     ticks = ticks + 1
@@ -75,6 +112,7 @@ local function tick()
         if named then named = false npc:setFoe(nil) end
         return
     end
+    pcall(H.markBodies, npc, player, sources)
     local person = (not player:isDead()) and H.nearest(npc, player, sources) or nil
     if person or named then npc:setFoe(person) end
     named = person ~= nil
